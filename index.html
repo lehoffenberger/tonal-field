@@ -456,11 +456,17 @@ body[data-skin="radio"] .panel h2{font-size:20px}
 .row label{font-size:13px}
 .row small{display:block;color:var(--muted);font-size:11px}
 .gt{font-size:11px;color:var(--muted);margin:16px 0 0;letter-spacing:.04em}
+/* settings: one chip per note/chord */
+.picks{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 10px}
+.picks button{min-width:42px;min-height:40px;padding:0 9px;border-radius:10px;font-family:var(--fc);font-size:14px;color:var(--muted);border:1.5px solid var(--line);transition:color .15s,border-color .15s,background .15s}
+.picks button[aria-pressed="true"]{color:var(--ink);border-color:var(--orange);background:color-mix(in oklab,var(--orange) 10%,transparent)}
+body[data-skin="radio"] .picks button{font-family:var(--fd);font-size:18px}
+.pickmsg{color:var(--orange)!important;margin:-4px 0 8px}
 /* settings grouped like iOS: inset cards with hairline separators */
 .grp{margin-top:8px;padding:2px 14px;border-radius:14px;background:color-mix(in oklab,var(--ink) 5%,var(--bg))}
 body[data-skin="radio"] .grp{background:color-mix(in oklab,var(--ink) 6%,var(--panel))}
 .grp>.row+.row,.grp>.row+.backup,.grp>.sub+.row{border-top:1px solid var(--line)}
-.grp>.row{padding:10px 0}.grp>.row:has(.seg){flex-wrap:wrap}.grp>.row>.seg{flex-wrap:wrap;justify-content:flex-end;margin-left:auto}.grp>.sub{margin:10px 0 4px}.grp>.backup{padding:10px 0}
+.grp>.row{padding:10px 0}.grp>.row:has(.seg){flex-wrap:wrap}.grp>.row>.seg{flex-wrap:wrap;justify-content:flex-end;margin-left:auto;flex:0 1 auto;max-width:100%}.grp>.sub{margin:10px 0 4px}.grp>.backup{padding:10px 0}
 .prog-link{display:flex;justify-content:space-between;align-items:center;width:100%;padding:13px 14px;border-radius:14px;font-size:14px;background:color-mix(in oklab,var(--ink) 5%,var(--bg));min-height:44px}
 body[data-skin="radio"] .prog-link{background:color-mix(in oklab,var(--ink) 6%,var(--panel));font-family:var(--fd);font-size:19px}
 .prog-link span:first-child{display:flex;gap:10px;align-items:center}.prog-link svg{width:18px;height:18px;color:var(--blue)}
@@ -494,6 +500,8 @@ input[type=checkbox]{appearance:none;-webkit-appearance:none;width:28px;height:1
 input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:9px;height:9px;border-radius:50%;background:var(--faint);transition:transform .2s,background .2s}
 input[type=checkbox]:checked{border-color:var(--blue)}
 input[type=checkbox]:checked::after{transform:translateX(13px);background:var(--blue)}
+/* some of a group's chords on: knob in the middle */
+input[type=checkbox]:indeterminate{border-color:var(--blue)}input[type=checkbox]:indeterminate::after{transform:translateX(6.5px);background:var(--blue);opacity:.65}
 input[type=range]{width:110px;accent-color:var(--blue)}
 .seg{display:inline-flex;gap:12px;flex:none}
 .seg button{font-size:13px;color:var(--muted);padding:2px 0;border-bottom:1.5px solid transparent}
@@ -743,7 +751,8 @@ const DEF={mode:'degrees',skin:'space',sound:'auto',vol:1,ton:'maj',key:'random'
   quals:{maj:true,min:true,dim:true,aug:true,maj7:false,dom7:false,m7:false,hd7:false,dim7:false},qualPlay:'both',qualLen:1.4,
   groups:{tri:true,sev:false,bor:false,sec:false,mtri:true,mharm:true,msev:false,mcol:false},len:1,inv:false,nameIt:true,bass:false,tempo:1.2,song:0,
   intSet:'major',intDir:'up',notes:1,prog:'musical',goal:0,auto:false,buzz:true,kDiff:'all',kTempo:1,kKey:'random',
-  voice:'recorded',reverb:true,ctxPlay:'block',both:true,singSet:'scale',singDrone:false,ctxDrone:true,qualDrone:false,micSens:'normal',taps:true,mood:'auto'};
+  voice:'recorded',reverb:true,ctxPlay:'block',both:true,singSet:'scale',singDrone:false,ctxDrone:true,qualDrone:false,micSens:'normal',taps:true,mood:'auto',
+  degPick:null,singPick:null,intPick:null,chordOn:{},heldKey:null,intRoot:'random',qualRoot:'random'};
 let S=Object.assign({},DEF,store.get('tf2.settings',{}));
 S.groups=Object.assign({},DEF.groups,S.groups); S.quals=Object.assign({},DEF.quals,S.quals);
 const freshStats=()=>({deg:{},qual:{},ctx:{},int:{},sing:{},key:{att:0,passed:{}},days:{},best:0});
@@ -967,14 +976,14 @@ function setIndicator(deg,ok){const el=$('#indicator');el.classList.toggle('ok',
   el.dataset.a=target;el.style.setProperty('--a',target+'deg');el.classList.add('on');}
 function flashChip(v){const el=document.querySelector(`#nodes .chip[data-v="${CSS.escape(String(v))}"]`);if(!el)return;el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),350);}
 const curTon=()=>Q&&Q.ton?Q.ton:(S.ton==='min'?'min':'maj');
-function degSet(ton){return S.degSet==='triad'?(ton==='min'?[0,3,7]:[0,4,7]):S.degSet==='scale'?SCALE[ton]:[...Array(12).keys()];}
+function degSet(ton){if(S.degSet==='custom'&&S.degPick&&S.degPick.length)return S.degPick.slice();return S.degSet==='triad'?(ton==='min'?[0,3,7]:[0,4,7]):S.degSet==='scale'?SCALE[ton]:[...Array(12).keys()];}
 const qualList=()=>{const f=focusList('quality');return QLIST.filter(q=>S.quals[q.id]||(f&&f.includes(q.id)));};
 const qualAngles=()=>{const l=qualList();return Object.fromEntries(l.map((q,i)=>[q.id,i*360/l.length]));};
-function intSet(){return S.intSet==='perfect'?[0,5,7]:S.intSet==='all'?[...Array(12).keys()]:[0,2,4,5,7,9,11];}
+function intSet(){if(S.intSet==='custom'&&S.intPick&&S.intPick.length)return S.intPick.slice();return S.intSet==='perfect'?[0,5,7]:S.intSet==='all'?[...Array(12).keys()]:[0,2,4,5,7,9,11];}
 // chips on the circle: the chosen set plus anything a weak-spots session asks about
 function degChoices(ton){const f=(focusList('degrees')||[]).filter(x=>x.startsWith(ton+':')).map(x=>+x.split(':')[1]);return [...new Set([...degSet(ton),...f])];}
 function ctxChoices(ton){const f=(focusList('context')||[]).filter(id=>CHORD_TON(id)===ton).map(id=>BYID[id]);return [...new Set([...pool(ton),...f])];}
-function singSet(ton){return S.singSet==='triad'?(ton==='min'?[0,3,7]:[0,4,7]):S.singSet==='all'?[...Array(12).keys()]:SCALE[ton];}
+function singSet(ton){if(S.singSet==='custom'&&S.singPick&&S.singPick.length)return S.singPick.slice();return S.singSet==='triad'?(ton==='min'?[0,3,7]:[0,4,7]):S.singSet==='all'?[...Array(12).keys()]:SCALE[ton];}
 function singChoices(ton){const f=(focusList('sing')||[]).filter(x=>x.startsWith(ton+':')).map(x=>+x.split(':')[1]);return [...new Set([...singSet(ton),...f])];}
 function intChoices(){const f=(focusList('intervals')||[]).map(Number);return [...new Set([...intSet(),...f])];}
 function renderNodes(){
@@ -1043,7 +1052,9 @@ function replay(){if(!Q||pocket)return;
 let Q=null,pocket=false,focus=null;
 const last={};
 const focusList=m=>focus&&focus.mode===m?focus.ids:null;
-function pool(ton){return CHORDS.filter(c=>S.groups[c.g]&&CHORD_TON(c.id)===ton);}
+// a chord is in play if you switched it on individually, otherwise if its group is on
+const chordOn=c=>S.chordOn&&c.id in S.chordOn?S.chordOn[c.id]:!!S.groups[c.g];
+function pool(ton){return CHORDS.filter(c=>chordOn(c)&&CHORD_TON(c.id)===ton);}
 // accuracy over the last 20 tries, so old mistakes stop counting once they're learned
 function recentAcc(s){return s.h&&s.h.length>=3?s.h.reduce((a,b)=>a+b,0)/s.h.length:s.c/s.n;}
 function pickWeighted(list,keyOf,bucket,avoid){
@@ -1063,7 +1074,7 @@ const LABEL={
 function weakIds(m){const b=bucketOf(m);if(!b)return[];
   return Object.entries(b).filter(([,s])=>s.n>=3&&recentAcc(s)<.95).sort((a,b)=>recentAcc(a[1])-recentAcc(b[1])).slice(0,3).map(([id])=>id);}
 function chooseTon(){return S.ton==='mix'?(Math.random()<.5?'maj':'min'):S.ton;}
-function chooseKey(){return S.key==='random'?rnd(12):+S.key;}
+function chooseKey(){if(S.key==='random')return rnd(12);if(S.key==='hold'){if(S.heldKey==null){S.heldKey=rnd(12);saveS();}return S.heldKey;}return +S.key;}
 function ensureDrone(k,on=S.drone){if(on){if(!drone||drone.pc!==k)startDrone(k);}else stopDrone();}
 // which drone switch belongs to the current mode, and what it should sit on
 const droneOn=()=>({degrees:S.drone,context:S.ctxDrone,quality:S.qualDrone,sing:S.singDrone})[S.mode]||false;
@@ -1194,7 +1205,8 @@ function newInterval(){
   const f=focusList('intervals'),set=f?f.map(Number):intSet();
   const p=pickWeighted(set,x=>String(x),STATS.int,last.int);last.int=String(p);
   const dir=S.intDir==='mix'?(Math.random()<.5?'up':'down'):S.intDir,n=p||12;
-  const root=dir==='down'?66+rnd(9):57+rnd(9);
+  // starting note: random, or a fixed pitch class placed in the usual register
+  const lo=dir==='down'?66:57,root=S.intRoot==='random'?lo+rnd(9):lo+((+S.intRoot-lo)%12+12)%12;
   Q={mode:'intervals',target:p,dir,root,second:dir==='down'?root-n:root+n,graded:false};return true;
 }
 const intSecond=p=>Q.dir==='down'?Q.root-(+p||12):Q.root+(+p||12);
@@ -1292,7 +1304,7 @@ function singDone(ok){
 function newQuality(){
   const f=focusList('quality'),list=f?QLIST.filter(q=>f.includes(q.id)):QLIST.filter(q=>S.quals[q.id]);if(!list.length){setPrompt('Turn on at least one quality in Settings.');return false;}
   const target=pickWeighted(list,q=>q.id,STATS.qual,last.qual).id;last.qual=target;
-  Q={mode:'quality',root:rnd(12),target,graded:false};return true;
+  Q={mode:'quality',root:S.qualRoot==='random'?rnd(12):+S.qualRoot,target,graded:false};return true;
 }
 function playQualityChord(q,root){
   ac();stopAll();ensureDrone(root,S.qualDrone);const v=voicing(root,q,0,null),b=bus();let t=now()+.1;const notes=[v.bass,...v.upper];const L=S.qualLen;
@@ -1706,7 +1718,13 @@ $('#progBody').addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')ret
 const rowSeg=(label,prop,opts,sub='')=>`<div class="row"><label>${label}${sub?`<small>${sub}</small>`:''}</label><div class="seg sq" data-seg="${prop}">${opts.map(([v,t])=>`<button data-v="${v}" aria-pressed="${String(S[prop])===String(v)}">${t}</button>`).join('')}</div></div>`;
 const rowChk=(label,prop,sub='')=>`<div class="row"><label for="c_${prop}">${label}${sub?`<small>${sub}</small>`:''}</label><input type="checkbox" id="c_${prop}" data-chk="${prop}" ${S[prop]?'checked':''}></div>`;
 const rowRange=(label,prop,min,max,step,sub='')=>`<div class="row"><label for="r_${prop}">${label}${sub?`<small>${sub}</small>`:''}</label><input type="range" id="r_${prop}" data-range="${prop}" min="${min}" max="${max}" step="${step}" value="${S[prop]}"></div>`;
-const keySelect=()=>`<div class="row"><label for="sKey">Key</label><select id="sKey"><option value="random">Random each question</option>${[...Array(12)].map((_,pc)=>`<option value="${pc}" ${String(S.key)===String(pc)?'selected':''}>${FLATNAMES[pc]}</option>`).join('')}</select></div>`;
+const keyOpts=(randomLabel)=>`<option value="random">${randomLabel}</option>`+[...Array(12)].map((_,pc)=>`<option value="${pc}">${FLATNAMES[pc]}</option>`).join('');
+const rowSelect=(label,prop,html,sub='')=>`<div class="row"><label for="sel_${prop}">${label}${sub?`<small>${sub}</small>`:''}</label><select id="sel_${prop}" data-sel="${prop}">${html.replace(`value="${S[prop]}"`,`value="${S[prop]}" selected`)}</select></div>`;
+const keySelect=()=>rowSelect('Key','key',`<option value="random">New every question</option><option value="hold">Random, then keep it</option>`+[...Array(12)].map((_,pc)=>`<option value="${pc}">Always ${FLATNAMES[pc]}</option>`).join(''),
+  S.key==='hold'&&S.heldKey!=null?`Kept: ${FLATNAMES[S.heldKey]} · <button class="link" data-act="rekey">new key</button>`:'');
+// toggle chips: one per note or chord, so any mix can be practiced
+const pickRow=(kind,items)=>`<div class="picks" data-pick="${kind}">${items.map(([v,l,on])=>`<button data-v="${v}" aria-pressed="${on}">${l}</button>`).join('')}</div>`;
+const setTon=()=>S.ton==='min'?'min':'maj';
 const gt=t=>`<div class="gt">${t}</div>`;
 const MODE_NAME={intervals:'Intervals',degrees:'Degrees',sing:'Sing',quality:'Chord quality',context:'Chords in a key',key:'Find the key'};
 const pocketRow=()=>gt('Hands-free')+`<div class="row"><label>Pocket mode<small>Plays, waits, then says and plays the answer</small></label><button class="link${pocket?' on':''}" id="btnPocket">${pocket?'Stop':'Start'}</button></div>`
@@ -1717,26 +1735,29 @@ function renderSettings(){
   const droneRows=(prop='drone',sub='A sustained tonic to hear each sound against')=>rowChk('Drone',prop,sub)+rowRange('Drone volume','droneVol',0,1,.05);
   const cadRows=rowChk('Cadence first','cadence','Plays I–IV–V–I (or i–iv–V–i) to set the key')+rowRange('Cadence chord length','cadLen',.35,1.8,.05);
   if(m==='intervals'){
-    h+=rowSeg('Intervals','intSet',[['perfect','P4 P5 P8'],['major','Major scale'],['all','All 12']])+rowSeg('Direction','intDir',[['up','Up'],['down','Down'],['mix','Both'],['harm','Together']],'Together plays both notes at once');
+    h+=rowSeg('Intervals','intSet',[['perfect','P4 P5 P8'],['major','Major scale'],['all','All 12'],['custom','Custom']])+pickRow('int',[1,2,3,4,5,6,7,8,9,10,11,0].map(i=>[i,INT[i],intSet().includes(i)]))
+      +rowSelect('Starting note','intRoot',keyOpts('Random each time'))+rowSeg('Direction','intDir',[['up','Up'],['down','Down'],['mix','Both'],['harm','Together']],'Together plays both notes at once');
     h+=pocketRow();
   } else if(m==='sing'){
-    h+=tonRow+keySelect()+rowSeg('Notes','singSet',[['triad','1 3 5'],['scale','Scale'],['all','All 12']]);
+    h+=tonRow+keySelect()+rowSeg('Notes','singSet',[['triad','1 3 5'],['scale','Scale'],['all','All 12'],['custom','Custom']])+pickRow('sing',[...Array(12).keys()].map(i=>[i,DEG[i],singSet(setTon()).includes(i)]));
     h+=gt('Microphone')+rowSeg('Sensitivity','micSens',[['low','Low'],['normal','Normal'],['high','High']],'Higher hears quieter singing; High also lets the phone boost the mic');
     h+=gt('Sound')+cadRows+droneRows('singDrone','Holds the tonic while you sing');
   } else if(m==='degrees'){
-    h+=tonRow+keySelect()+rowSeg('Notes','degSet',[['triad','1 3 5'],['scale','Scale'],['all','All 12']])+rowSeg('Range','range',[[1,'1 oct'],[2,'2 oct']]);
+    h+=tonRow+keySelect()+rowSeg('Notes','degSet',[['triad','1 3 5'],['scale','Scale'],['all','All 12'],['custom','Custom']])+pickRow('deg',[...Array(12).keys()].map(i=>[i,DEG[i],degSet(setTon()).includes(i)]))+rowSeg('Range','range',[[1,'1 oct'],[2,'2 oct']]);
     h+=rowSeg('Notes per question','notes',[[1,'1'],[2,'2'],[3,'3'],[4,'4']],'More than one makes a short melody');
     h+=gt('Sound')+droneRows()+cadRows+rowRange('Note length','noteLen',.5,2.5,.1);
     h+=pocketRow();
   } else if(m==='quality'){
-    h+=gt('Triads')+QLIST.filter(q=>q.g==='tri').map(q=>`<div class="row"><label for="q_${q.id}">${q.lab}</label><input type="checkbox" id="q_${q.id}" data-q="${q.id}" ${S.quals[q.id]?'checked':''}></div>`).join('');
-    h+=gt('Sevenths')+QLIST.filter(q=>q.g==='sev').map(q=>`<div class="row"><label for="q_${q.id}">${q.lab}</label><input type="checkbox" id="q_${q.id}" data-q="${q.id}" ${S.quals[q.id]?'checked':''}></div>`).join('');
+    h+=gt('Chords')+`<div class="row"><label>Triads</label></div>`+pickRow('qual',QLIST.filter(q=>q.g==='tri').map(q=>[q.id,q.lab,!!S.quals[q.id]]))
+      +`<div class="row"><label>Sevenths</label></div>`+pickRow('qual',QLIST.filter(q=>q.g==='sev').map(q=>[q.id,q.lab,!!S.quals[q.id]]))
+      +rowSelect('Root','qualRoot',keyOpts('Random each time'));
     h+=gt('Sound')+rowSeg('Playback','qualPlay',[['block','Block'],['arp','Arpeggio'],['both','Both']])+rowRange('Chord length','qualLen',.6,2.6,.1)+droneRows('qualDrone','On each chord’s root');
     h+=pocketRow();
   } else if(m==='context'){
     h+=tonRow+keySelect();
     const tons=S.ton==='mix'?['maj','min']:[S.ton];
-    tons.forEach(t=>{h+=gt(`Chords in ${tonWord(t)} keys`)+GROUPS.filter(g=>g.ton===t).map(g=>`<div class="row"><label for="g_${g.id}">${g.t}<small>${g.s}</small></label><input type="checkbox" id="g_${g.id}" data-group="${g.id}" ${S.groups[g.id]?'checked':''}></div>`).join('');});
+    tons.forEach(t=>{h+=gt(`Chords in ${tonWord(t)} keys`)+GROUPS.filter(g=>g.ton===t).map(g=>{const cs=CHORDS.filter(c=>c.g===g.id),n=cs.filter(chordOn).length;
+      return `<div class="row"><label for="g_${g.id}">${g.t}</label><input type="checkbox" id="g_${g.id}" data-group="${g.id}" ${n===cs.length?'checked':''} data-mixed="${n>0&&n<cs.length}"></div>`+pickRow('chord',cs.map(c=>[c.id,c.lab,chordOn(c)]));}).join('');});
     h+=gt('Question')+rowSeg('Playback','ctxPlay',[['block','Together'],['both','Notes, then together']],'Hear each chord tone before the chord')+rowSeg('Chords per question','len',[[1,'1'],[2,'2'],[3,'3'],[4,'4']])+rowSeg('Progressions','prog',[['musical','Musical'],['random','Random']],'Musical moves like real songs; random is harder')+rowChk('Inversions','inv','Bass may be the 3rd, 5th or 7th')+rowChk('Name the chord too','nameIt','Single-chord questions');
     h+=gt('Sound')+droneRows('ctxDrone')+cadRows+rowRange('Chord length','tempo',.6,2.4,.1)+rowChk('Louder bass','bass');
     h+=pocketRow();
@@ -1756,13 +1777,18 @@ function renderSettings(){
     <div class="backup"><button class="link" data-bk="copy">Copy progress</button><button class="link" data-bk="paste">Paste progress</button><button class="link" data-bk="save">Save file</button><button class="link" data-bk="load">Load file</button></div>
     <input type="file" id="bkFile" accept="application/json,.json,.txt" hidden><p class="sub" id="bkMsg" aria-live="polite"></p>`;
   $('#settings').innerHTML=groupify(h);
+  document.querySelectorAll('#settings [data-mixed="true"]').forEach(x=>{x.indeterminate=true;});
 }
 // wrap each titled section's rows in an inset card
 function groupify(h){return h.split(/(?=<div class="gt">)/).map(seg=>{const m=seg.match(/^(<div class="gt">[\s\S]*?<\/div>)([\s\S]*)$/);const head=m?m[1]:'',body=m?m[2]:seg;
   if(!m&&/^\s*<p class="sub">[^<]*(<b>[^<]*<\/b>[^<]*)?<\/p>\s*$/.test(body))return body;return head+(body.trim()?`<div class="grp">${body}</div>`:'');}).join('');}
 $('#settings').addEventListener('click',e=>{
   const sb=e.target.closest('[data-seg] button');
-  if(sb){const prop=sb.parentElement.dataset.seg;let v=sb.dataset.v;if(['len','range','notes','goal','kTempo'].includes(prop))v=+v;S[prop]=v;saveS();
+  if(sb){const prop=sb.parentElement.dataset.seg;let v=sb.dataset.v;if(['len','range','notes','goal','kTempo'].includes(prop))v=+v;
+    // "Custom" starts from whatever set was showing
+    const pk={degSet:'degPick',singSet:'singPick',intSet:'intPick'}[prop];
+    if(pk&&v==='custom'&&!(S[pk]&&S[pk].length))S[pk]=prop==='intSet'?intSet():prop==='degSet'?degSet(setTon()):singSet(setTon());
+    S[prop]=v;saveS();if(pk||prop==='ton')setTimeout(renderSettings,0);
     sb.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===sb));
     if(prop==='ton'||prop==='degSet'||prop==='intSet'||prop==='notes'||prop==='singSet'){if(!Q||Q.graded){Q=null;renderNodes();renderSlots();updateButtons();}if(prop==='ton'&&S.mode==='context')renderSettings();}
     if(prop==='goal'){session.done=!!(S.goal&&session.n>=S.goal);session.shown=session.done;updateScore();updateButtons();}
@@ -1772,19 +1798,38 @@ $('#settings').addEventListener('click',e=>{
     if(prop==='kKey'&&!song.playing&&!K.solved){K=kState(K.idx);renderPiano();renderKeyCenter();}
     return;}
   if(e.target.id==='btnPocket')togglePocket();
+  if(e.target.closest('[data-act="rekey"]')){S.heldKey=(S.heldKey+1+rnd(11))%12;saveS();renderSettings();}
+  const pk=e.target.closest('[data-pick] button');if(pk){togglePick(pk.parentElement.dataset.pick,pk.dataset.v);return;}
   if(e.target.id==='btnRandSong'){closeSheet();kRandom();if(!song.playing)songStart();}
   const bk=e.target.closest('[data-bk]');if(bk)backup(bk.dataset.bk);
 });
 $('#settings').addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset.chk){S[t.dataset.chk]=t.checked;saveS();if(/^(drone|ctxDrone|qualDrone|singDrone)$/.test(t.dataset.chk)){if(!droneOn())stopDrone();else if(ctx&&dronePc()!=null)startDrone(dronePc());}}
-  if(t.dataset.group){S.groups[t.dataset.group]=t.checked;saveS();if(!Q||Q.graded)renderNodes();}
-  if(t.dataset.q){S.quals[t.dataset.q]=t.checked;saveS();if(!Q||Q.graded){Q=null;renderNodes();}}
-  if(t.id==='sKey'){S.key=t.value;saveS();}
+  if(t.dataset.group){const g=t.dataset.group;S.groups[g]=t.checked;CHORDS.filter(c=>c.g===g).forEach(c=>{S.chordOn[c.id]=t.checked;});saveS();renderSettings();if(!Q||Q.graded)renderNodes();}
+  if(t.dataset.sel){S[t.dataset.sel]=t.value;if(t.dataset.sel==='key'&&t.value==='hold')S.heldKey=rnd(12);saveS();if(t.dataset.sel==='key')renderSettings();}
   if(t.id==='sSound'){S.sound=t.value;saveS();if(S.sound==='grand')loadGrand();if(ctx)setWet();}
   if(t.dataset.chk==='reverb'&&ctx)setWet();
   if(t.id==='bkFile'&&t.files&&t.files[0]){t.files[0].text().then(x=>bkDone(importData(x),'Progress loaded.'));}
 });
+
+// one chip toggled: switches that mode to its own custom set (never empty)
+function togglePick(kind,v){
+  const flip=(list,x)=>list.includes(x)?list.filter(y=>y!==x):[...list,x].sort((a,b)=>a-b);
+  let msg='';
+  if(kind==='deg'||kind==='sing'||kind==='int'){
+    const cur=kind==='deg'?degSet(setTon()):kind==='sing'?singSet(setTon()):intSet(),next=flip(cur,+v);
+    if(!next.length)msg='Keep at least one.';
+    else{S[kind==='deg'?'degPick':kind==='sing'?'singPick':'intPick']=next;S[kind==='deg'?'degSet':kind==='sing'?'singSet':'intSet']='custom';}
+  } else if(kind==='qual'){
+    const on=QLIST.filter(q=>S.quals[q.id]).length;if(S.quals[v]&&on===1)msg='Keep at least one.';else S.quals[v]=!S.quals[v];
+  } else if(kind==='chord'){
+    const c=BYID[v],tonPool=CHORDS.filter(x=>CHORD_TON(x.id)===CHORD_TON(c.id)&&chordOn(x));
+    if(chordOn(c)&&tonPool.length===1)msg='Keep at least one.';else{S.chordOn[v]=!chordOn(c);}
+  }
+  saveS();renderSettings();if(msg){const el=document.querySelector(`#settings [data-pick="${kind}"]`);el&&el.insertAdjacentHTML('afterend',`<p class="sub pickmsg">${msg}</p>`);}
+  if(!Q||Q.graded){Q=null;renderNodes();renderSlots();updateButtons();}
+}
 
 /* ================= Backup ================= */
 function exportData(){return JSON.stringify({app:'tonal-field',v:1,settings:S,stats:STATS});}

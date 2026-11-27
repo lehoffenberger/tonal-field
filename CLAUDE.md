@@ -82,6 +82,14 @@ to my home screen as an installable PWA with offline support.
 - Lock screen / earbuds for Pocket mode: a silent looping <audio> makes iOS show Now Playing;
   Media Session play/pause toggle Pocket mode, next skips, previous replays the question.
 - Settings are grouped into inset cards (`groupify`) like iOS Settings.
+- Pick exactly what's practiced: chip rows in Settings (`pickRow`/`togglePick`). Degrees,
+  Sing and Intervals have presets plus "Custom" (`degPick`/`singPick`/`intPick`); Chord
+  quality toggles each quality; Chords in a key toggles single chords (`S.chordOn[id]`,
+  falling back to the group switch, which shows a half-way knob when mixed). The last item
+  can't be removed.
+- Key: "New every question", "Random, then keep it" (`S.heldKey`, with a "new key" link)
+  or "Always <key>" (Degrees, Sing, Chords in a key share it). Intervals have a Starting
+  note (`intRoot`) and Chord quality a Root (`qualRoot`): random or fixed.
 - Backup in Settings: copy/paste or save/load a JSON of settings + stats. On iPhone,
   Safari and the home-screen app have separate storage.
 - iOS: `navigator.audioSession.type='playback'` so sound ignores the silent switch; the

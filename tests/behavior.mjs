@@ -163,5 +163,53 @@ await E(p, () => __h.play()); ok(await E(p, () => pocket), 'lock-screen play sta
 await E(p, () => togglePocket());
 ok(p.errs.length === 0, 'no errors (media session): ' + p.errs.join('|'));
 
+// ---------- choose exactly what's included, and how the key behaves
+p = await page(b, { mode: 'degrees', ton: 'maj', degSet: 'scale' });
+await p.click('#btnGear'); await p.waitForTimeout(150);
+const chip = (kind, v) => p.click(`#settings [data-pick=${kind}] [data-v="${v}"]`);
+await chip('deg', 8); await chip('deg', 2);
+ok(await E(p, () => S.degSet === 'custom' && JSON.stringify(degSet('maj')) === JSON.stringify([0, 4, 5, 7, 8, 9, 11])), 'degree chips: add ♭6, remove 2 (custom set)');
+ok(await E(p, () => { for (let i = 0; i < 80; i++) { newDegree(); if (!degSet('maj').includes(Q.target)) return false; } return true; }), 'questions only use the picked degrees');
+ok(await E(p, () => document.querySelector('#settings [data-seg=degSet] [data-v=custom]').getAttribute('aria-pressed') === 'true'), 'Custom shows as selected');
+for (const v of [0, 4, 5, 7, 8, 9]) await chip('deg', v);
+await chip('deg', 11);
+ok(await E(p, () => JSON.stringify(degSet('maj')) === '[11]' && !!document.querySelector('#settings .pickmsg')), 'the last degree cannot be removed');
+await E(p, () => document.querySelector('#settings [data-seg=degSet] [data-v=triad]').click()); await p.waitForTimeout(50);
+ok(await E(p, () => JSON.stringify(degSet('maj')) === '[0,4,7]' && document.querySelectorAll('#settings [data-pick=deg] [aria-pressed=true]').length === 3), 'presets still work and update the chips');
+// keys
+await E(p, () => { const s = document.querySelector('#sel_key'); s.value = 'hold'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+ok(await E(p, () => { const k = S.heldKey; for (let i = 0; i < 30; i++) { newDegree(); if (Q.key !== k) return false; } return k != null; }), '"Random, then keep it" keeps one key');
+const k0 = await E(p, () => S.heldKey); await E(p, () => document.querySelector('#settings [data-act=rekey]').click());
+ok(await E(p, k => S.heldKey !== k, k0), '"new key" picks a different kept key');
+await E(p, () => { const s = document.querySelector('#sel_key'); s.value = '3'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+ok(await E(p, () => { for (let i = 0; i < 20; i++) { newDegree(); if (Q.key !== 3) return false; } return true; }), 'a fixed key stays put');
+await E(p, () => { const s = document.querySelector('#sel_key'); s.value = 'random'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+ok(await E(p, () => { const ks = new Set(); for (let i = 0; i < 40; i++) { newDegree(); ks.add(Q.key); } return ks.size > 4; }), 'random key changes every question');
+await E(p, () => closeSheet());
+// intervals: picks + fixed starting note
+await E(p, () => setMode('intervals')); await p.click('#btnGear'); await p.waitForTimeout(100);
+await chip('int', 6); await chip('int', 2);
+ok(await E(p, () => S.intSet === 'custom' && intSet().includes(6) && !intSet().includes(2)), 'interval chips: add TT, remove M2');
+await E(p, () => { const s = document.querySelector('#sel_intRoot'); s.value = '5'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+ok(await E(p, () => { for (let i = 0; i < 40; i++) { newInterval(); if (Q.root % 12 !== 5 || !intSet().includes(Q.target)) return false; } return true; }), 'fixed starting note (F) and only picked intervals');
+await E(p, () => closeSheet());
+// quality: chips + fixed root
+await E(p, () => setMode('quality')); await p.click('#btnGear'); await p.waitForTimeout(100);
+await chip('qual', 'maj7'); await chip('qual', 'aug');
+ok(await E(p, () => S.quals.maj7 && !S.quals.aug), 'quality chips toggle');
+await E(p, () => { const s = document.querySelector('#sel_qualRoot'); s.value = '2'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+ok(await E(p, () => { for (let i = 0; i < 30; i++) { newQuality(); if (Q.root !== 2 || Q.target === 'aug') return false; } return true; }), 'fixed root (D), aug never asked');
+await E(p, () => closeSheet());
+// chords in a key: single chords on/off, group switch, mixed state
+await E(p, () => setMode('context')); await p.click('#btnGear'); await p.waitForTimeout(100);
+await chip('chord', 'iii');
+ok(await E(p, () => !pool('maj').some(c => c.id === 'iii') && document.querySelector('#g_tri').indeterminate), 'turning off iii: never asked, group shows mixed');
+ok(await E(p, () => { for (let i = 0; i < 60; i++) { newContext(); if (Q.items.some(it => it.chord.id === 'iii')) return false; } return true; }), 'iii never appears in questions');
+await E(p, () => { const g = document.querySelector('#g_sec'); g.checked = true; g.dispatchEvent(new Event('change', { bubbles: true })); });
+ok(await E(p, () => ['VofV', 'VofVI', 'VofII', 'V7ofIV'].every(id => pool('maj').some(c => c.id === id))), 'group switch turns on all its chords');
+await chip('chord', 'VofII');
+ok(await E(p, () => !pool('maj').some(c => c.id === 'VofII') && pool('maj').some(c => c.id === 'VofV')), 'one chord off inside a group');
+ok(p.errs.length === 0, 'no errors (picks/keys): ' + p.errs.join('|'));
+
 await b.close();
 process.exitCode = ok.done() ? 1 : 0;

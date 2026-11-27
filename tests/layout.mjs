@@ -84,7 +84,7 @@ for (const scheme of ['dark', 'light']) for (const skin of ['space', 'radio']) f
   await p.addInitScript(s => localStorage.setItem('tf2.settings', JSON.stringify({ skin: s, mode: 'degrees' })), skin);
   await p.goto(APP); await p.waitForTimeout(500);
   await p.evaluate(() => { for (let i = 0; i < 8; i++) { nextQuestion(); if (i % 3) answerDegree(Q.target); else { Q.target = 8; answerDegree(7); } } });
-  for (const m of ['degrees', 'context', 'key']) {
+  for (const m of ['intervals', 'degrees', 'sing', 'quality', 'context', 'key']) {
     await p.evaluate(m => { setMode(m); openSheet(); }, m); await p.waitForTimeout(150);
     let r = await p.evaluate(panelCheck, '#sheet'); ok(r.length === 0, `settings ${scheme} ${skin} ${w} ${m}: ${r.slice(0, 4).join(' ;; ')}`);
     await p.evaluate(() => closeSheet());
