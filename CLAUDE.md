@@ -63,16 +63,19 @@ to my home screen as an installable PWA with offline support.
   from a tap. Screen kept awake in Pocket mode.
 - Drones: per-mode switches (Degrees `drone`, Chords in a key `ctxDrone`, Chord quality
   `qualDrone` on each chord's root, Sing `singDrone`). The drone is tonic + fifth as soft
-  filtered sawtooths (170 Hz high-pass) so phone speakers can play its overtones; ~12 dB
-  under a note on a phone at the default volume.
+  filtered sawtooths (170 Hz high-pass, 1 kHz low-pass) so phone speakers can play its
+  overtones; ~21 dB under a note on a phone at the default volume (`DRONE`; the owner found
+  ~12 dB under far too loud).
 - Progress page (tap the header score, or Settings → Progress): today / 30-day / best-streak
   tiles, accuracy per day for 30 days (one blue series, tap a day), a mix-ups grid (rows
   played, columns answered; one orange scale) with a top mix-ups list, weak spots and the
   per-item list. Data: `STATS.days[YYYY-MM-DD][mode]={n,c}` (last 120 days), `STATS.best`.
 - Streak moments every 5 in a row: "×5" badge under the score, a warp in Interstellar, an
   LED chase on the radio, a double tick.
-- Tap sounds: a short unpitched filtered-noise click on controls (glassy in Interstellar,
-  mechanical on the radio), never pitched so it can't confuse the ear. Toggle in Settings.
+- Tap sounds: a soft low "tok" on controls: a fast downward sine sweep (~950→430 Hz) plus
+  low-passed noise, so it reads as a knock, not a note; centre ~850 Hz (Interstellar) /
+  ~1 kHz (radio, a bit tighter). The first version centred ~11.7 kHz and was too shrill.
+  Header speaker button (`#btnTaps`) and Settings → Tap sounds toggle it.
 - Mood: Auto (night 8 pm–7 am) / Day / Night. Night forces dark, dims (overlay), halves star
   speed and count, softens the corona.
 - Motion: labels glide in on mode change (`#nodes.enter`, `--i` stagger), the answer pops,

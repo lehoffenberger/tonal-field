@@ -418,7 +418,7 @@ body[data-skin="radio"] .focus{font-family:var(--fd);font-size:17px}
 .panel .sub{font-size:12px;color:var(--muted);margin:2px 0 0}
 @media (orientation:landscape) and (max-height:560px){
   .top{grid-template-columns:auto 1fr auto;grid-template-areas:"brand tabs tools";padding:4px 16px 0;column-gap:16px}
-  .brand .bt,.score .long{display:none}.tabs .l{display:none}.tabs .s{display:inline}.tabs{gap:2px 14px}
+  .brand .bt,.score .long{display:none}.tabs .l{display:none}.tabs .s{display:inline}.tabs{gap:2px 9px}.top{column-gap:10px}.tools{gap:0;margin-right:0}.tools .icon{min-width:38px}
   .stage{min-height:0;padding:0 12px 4px;--fw:max(170px,min(calc(100cqh - 40px),calc(50cqw - 20px)))!important}
   body[data-skin="radio"] .stage{--fw:max(160px,min(calc(100cqh - 62px),calc(50cqw - 40px)))!important}
   .stage{justify-content:center}
@@ -521,10 +521,10 @@ details summary::-webkit-details-marker{display:none}
 .empty{color:var(--muted);font-size:12px;margin:6px 0}
 /* ===== narrow phones (kept last so these win) ===== */
 @media (max-width:700px){.tabs .l{display:none}.tabs .s{display:inline}body[data-skin="radio"] .tabs{font-size:19px}}
-@media (max-width:480px){.tabs{gap:2px 10px;font-size:12.5px}body[data-skin="radio"] .tabs{gap:2px 12px;font-size:16.5px}}
+@media (max-width:480px){.top{column-gap:12px}body[data-skin="space"] .brand{letter-spacing:.22em}.tools{gap:0;margin-right:0}.tools .icon{min-width:38px}.tabs{gap:2px 10px;font-size:12.5px}body[data-skin="radio"] .tabs{gap:2px 12px;font-size:16.5px}}
 @media (max-width:380px){body[data-skin="space"] .brand{letter-spacing:.16em;font-size:12px;gap:8px}}
 @media (max-width:350px){
-  .top{padding-left:10px;padding-right:10px}.tools{margin-right:0}
+  .top{padding-left:10px;padding-right:10px}.tools{margin-right:0}.brand .bt{display:none}.tools .icon{min-width:36px}
   .tabs{gap:2px 6px;font-size:11.5px}body[data-skin="radio"] .tabs{gap:2px 8px;font-size:14.5px}
   body[data-skin="space"] .brand{letter-spacing:.05em}.score{font-size:11px;padding:0 1px}body[data-skin="radio"] .brand{font-size:17px;gap:8px}
   body[data-skin="radio"] .tbtn{font-size:17px}body[data-skin="radio"] .tbtn.primary{font-size:20px}
@@ -553,6 +553,7 @@ details summary::-webkit-details-marker{display:none}
   <div class="tools">
     <button class="score" id="score" aria-label="Progress"></button><span class="streak" id="streakBadge" aria-hidden="true"></span>
     <button class="icon" id="btnTheme"></button>
+    <button class="icon" id="btnTaps" aria-pressed="true"></button>
     <button class="icon" id="btnHelp" aria-label="Help and shortcuts" title="Help and shortcuts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.8"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button>
     <button class="icon" id="btnGear" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
@@ -800,7 +801,7 @@ const LOUD=1.6;
 // single notes get more level than each note of a chord, so they match a chord's loudness
 const SOLO=.26;
 // drone level at full Drone volume
-const DRONE=.24;
+const DRONE=.09;
 const timbre=()=>S.sound==='auto'?(S.skin==='space'?'glass':'sine'):S.sound;
 /* ---- sampled grand piano (Salamander Grand Piano V3, CC BY 3.0, every 3 semitones A1–C7) ---- */
 const GRAND={},GRAND_NOTES=[...Array(22).keys()].map(i=>33+i*3);let grandLoading=null;
@@ -845,7 +846,7 @@ function startDrone(pc){
   // Tonic + fifth as soft sawtooths: their overtones (C4, G4, C5...) are what a phone speaker can play.
   // The sub-bass is filtered out so a steady drone doesn't strain small speakers.
   const g=ctx.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(S.droneVol*DRONE,t+1.5);
-  const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=1600; lp.Q.value=.3;
+  const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=1000; lp.Q.value=.3;
   const hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=170; hp.Q.value=.6; lp.connect(hp); hp.connect(g); g.connect(master);
   const oscs=[[48+pc,'sawtooth',.6],[55+pc,'sawtooth',.32]].map(([m,type,lv])=>{const o=ctx.createOscillator();o.type=type;o.frequency.value=mf(m);const og=ctx.createGain();og.gain.value=lv;o.connect(og).connect(lp);o.start();return o;});
   drone={g,oscs,pc};
@@ -1104,10 +1105,17 @@ function buzz(ok){hap(ok?'success':'error');}
 /* ---- tap sounds: a short unpitched click (no note to confuse your ear) ---- */
 let clickBuf=null;
 function tapSound(){if(S.taps===false)return;try{ac();
-  if(!clickBuf){const n=Math.floor(ctx.sampleRate*.018);clickBuf=ctx.createBuffer(1,n,ctx.sampleRate);const d=clickBuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,7);}
-  const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();src.buffer=clickBuf;
-  if(S.skin==='radio'){f.type='bandpass';f.frequency.value=1600;f.Q.value=1.2;g.gain.value=.5*S.vol;}else{f.type='highpass';f.frequency.value=3600;g.gain.value=.16*S.vol;}
-  src.connect(f).connect(g).connect(comp);src.start();}catch(e){}}
+  if(!clickBuf){const n=Math.floor(ctx.sampleRate*.04);clickBuf=ctx.createBuffer(1,n,ctx.sampleRate);const d=clickBuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,9);}
+  const t=ctx.currentTime,radio=S.skin==='radio',out=ctx.createGain();out.gain.value=(radio?.7:.6)*S.vol;out.connect(comp);
+  // body: a quick downward sweep reads as a knock, not a note
+  const o=ctx.createOscillator(),og=ctx.createGain();o.type='sine';
+  o.frequency.setValueAtTime(radio?1150:950,t);o.frequency.exponentialRampToValueAtTime(radio?520:430,t+.03);
+  og.gain.setValueAtTime(.0001,t);og.gain.exponentialRampToValueAtTime(.6,t+.002);og.gain.exponentialRampToValueAtTime(.0001,t+(radio?.035:.05));
+  o.connect(og).connect(out);o.start(t);o.stop(t+.07);
+  // texture: soft low-passed noise (a little brighter and tighter on the radio)
+  const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),ng=ctx.createGain();src.buffer=clickBuf;
+  f.type='lowpass';f.frequency.value=radio?2000:1500;f.Q.value=.7;ng.gain.value=radio?.55:.4;
+  src.connect(f).connect(ng).connect(out);src.start(t);}catch(e){}}
 /* ---- daily progress log: STATS.days['2026-11-27'][mode]={n,c}, last 120 days ---- */
 const dayKey=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 function logDay(m,ok){const D=STATS.days||(STATS.days={}),k=dayKey(),e=(D[k]||(D[k]={}))[m]||(D[k][m]={n:0,c:0});e.n++;if(ok)e.c++;
@@ -1805,7 +1813,7 @@ $('#settings').addEventListener('click',e=>{
 });
 $('#settings').addEventListener('change',e=>{
   const t=e.target;
-  if(t.dataset.chk){S[t.dataset.chk]=t.checked;saveS();if(/^(drone|ctxDrone|qualDrone|singDrone)$/.test(t.dataset.chk)){if(!droneOn())stopDrone();else if(ctx&&dronePc()!=null)startDrone(dronePc());}}
+  if(t.dataset.chk){S[t.dataset.chk]=t.checked;saveS();if(t.dataset.chk==='taps')renderTaps();if(/^(drone|ctxDrone|qualDrone|singDrone)$/.test(t.dataset.chk)){if(!droneOn())stopDrone();else if(ctx&&dronePc()!=null)startDrone(dronePc());}}
   if(t.dataset.group){const g=t.dataset.group;S.groups[g]=t.checked;CHORDS.filter(c=>c.g===g).forEach(c=>{S.chordOn[c.id]=t.checked;});saveS();renderSettings();if(!Q||Q.graded)renderNodes();}
   if(t.dataset.sel){S[t.dataset.sel]=t.value;if(t.dataset.sel==='key'&&t.value==='hold')S.heldKey=rnd(12);saveS();if(t.dataset.sel==='key')renderSettings();}
   if(t.id==='sSound'){S.sound=t.value;saveS();if(S.sound==='grand')loadGrand();if(ctx)setWet();}
@@ -1898,7 +1906,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('button,[role=tab],input[type=checkbox],summary');if(!el||el.closest('#piano'))return;
   if(el.classList.contains('chip')&&Q&&!Q.graded&&Q.mode!=='sing')return;   // the answer itself gets right/wrong
   if(el.id==='kCheck'&&!K.solved)return;
-  hap('tick');tapSound();
+  hap('tick');if(el.id!=='btnTaps')tapSound();
 },true);
 $('#btnMain').onclick=()=>pocket?togglePocket():S.mode==='sing'&&Q&&!Q.graded?singDone(false):mainAction();
 $('#cPlay').onclick=mainAction;
@@ -1965,6 +1973,12 @@ const ICON_RADIO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 function applyMood(){const h=new Date().getHours(),night=S.mood==='night'||(S.mood!=='day'&&(h>=20||h<7));
   document.body.dataset.mood=night?'night':'';if(night)document.documentElement.dataset.theme='dark';else if(document.documentElement.dataset.theme==='dark')delete document.documentElement.dataset.theme;}
 setInterval(applyMood,60000);
+/* ---- quick on/off for tap sounds (same setting as Settings → Tap sounds) ---- */
+const ICON_TAPS_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
+const ICON_TAPS_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5"/><path d="m21 9.5-5 5"/></svg>';
+function renderTaps(){const b=$('#btnTaps'),on=S.taps!==false;b.innerHTML=on?ICON_TAPS_ON:ICON_TAPS_OFF;b.setAttribute('aria-pressed',on);
+  const t=on?'Tap sounds on':'Tap sounds off';b.setAttribute('aria-label',t);b.title=t;}
+$('#btnTaps').onclick=()=>{S.taps=S.taps===false;saveS();renderTaps();if(S.taps)tapSound();if(!$('#sheet').hidden)renderSettings();};
 function setSkin(s){S.skin=s;saveS();document.body.dataset.skin=s;if(ctx)setWet();
   const b=$('#btnTheme'),other=s==='space'?'Pocket radio':'Interstellar';b.innerHTML=s==='space'?ICON_RADIO:ICON_SPACE;
   b.title=`Switch to ${other}`;b.setAttribute('aria-label',`Switch to the ${other} theme`);
@@ -2005,7 +2019,7 @@ $('#sheet').addEventListener('click',e=>{if(e.target.closest('[data-close]'))clo
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(readColors,50));
 new MutationObserver(()=>setTimeout(readColors,50)).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
-applyMood();initSky();setSkin(S.skin);setMode(S.mode);readColors();requestAnimationFrame(drawScope);
+applyMood();renderTaps();initSky();setSkin(S.skin);setMode(S.mode);readColors();requestAnimationFrame(drawScope);
 // launch: in the home-screen app, the logo (same as the launch image) fades into the app
 (function(){const el=$('#intro');const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   if(!app||matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();return;}

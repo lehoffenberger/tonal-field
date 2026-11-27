@@ -210,6 +210,10 @@ ok(await E(p, () => ['VofV', 'VofVI', 'VofII', 'V7ofIV'].every(id => pool('maj')
 await chip('chord', 'VofII');
 ok(await E(p, () => !pool('maj').some(c => c.id === 'VofII') && pool('maj').some(c => c.id === 'VofV')), 'one chord off inside a group');
 ok(p.errs.length === 0, 'no errors (picks/keys): ' + p.errs.join('|'));
+// header button for tap sounds
+await E(p, () => { closeSheet(); S.taps = true; renderTaps(); });
+await p.click('#btnTaps'); ok(await E(p, () => S.taps === false && $('#btnTaps').getAttribute('aria-label') === 'Tap sounds off'), 'header button turns tap sounds off');
+await p.click('#btnTaps'); ok(await E(p, () => S.taps === true && $('#btnTaps').getAttribute('aria-pressed') === 'true'), 'and back on');
 
 await b.close();
 process.exitCode = ok.done() ? 1 : 0;

@@ -28,6 +28,9 @@ const check = (W) => {
   const fbx = document.querySelector('#feedback').getBoundingClientRect(); if (fbx.height && fbx.bottom > innerHeight + 1) out.push('FEEDBACK OFFSCREEN');
   const tb = document.querySelector('.tabs'); if (tb.scrollWidth > tb.clientWidth + 1) out.push('TABS SCROLL ' + tb.scrollWidth + '/' + tb.clientWidth);
   if (innerWidth !== W || document.documentElement.scrollWidth > W) out.push('PAGE WIDER THAN SCREEN');
+  // header buttons must not overlap each other or the edge
+  const hb = ['.brand', '#score', '#btnTheme', '#btnTaps', '#btnHelp', '#btnGear'].map(sel => [sel, document.querySelector(sel).getBoundingClientRect()]).filter(([, r]) => r.width);
+  for (let i = 0; i < hb.length; i++) { if (hb[i][1].right > W + .5) out.push('HEADER OFFSCREEN ' + hb[i][0]); for (let j = i + 1; j < hb.length; j++) { const a = hb[i][1], c = hb[j][1]; if (Math.min(a.right, c.right) - Math.max(a.left, c.left) > 1 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 1) out.push('HEADER OVERLAP ' + hb[i][0] + '/' + hb[j][0]); } }
   const L = document.querySelector('.layout').getBoundingClientRect();
   for (const sel of ['.device', '.field', '#stdControls', '#feedback', '#keyUI', '.plate', '.grille:not(circle)', '#focusTag']) {
     const e = document.querySelector(sel); if (!e || !e.offsetParent) continue; const r = e.getBoundingClientRect(); if (r.height < 1) continue;
