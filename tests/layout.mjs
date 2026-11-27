@@ -65,5 +65,39 @@ for (const scheme of ['dark', 'light']) for (const skin of ['space', 'radio']) f
   ok(errs.length === 0, `errors ${scheme} ${skin} ${w}: ${errs.join('|')}`);
   await c.close();
 }
+// slide-out panels: Settings and Progress (with data) must not overflow sideways or overlap text
+const panelCheck = (sel) => {
+  const panel = document.querySelector(sel + ' .panel'), out = [];
+  if (panel.scrollWidth > panel.clientWidth + 1) out.push('PANEL WIDER ' + panel.scrollWidth + '/' + panel.clientWidth);
+  const rects = [], w = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) { const n = w.currentNode; if (!n.textContent.trim()) continue; const el = n.parentElement; if (el.closest('[hidden]')) continue;
+    const r = document.createRange(); r.selectNodeContents(n); for (const q of r.getClientRects()) if (q.width > 1) rects.push({ q, el, t: n.textContent.trim().slice(0, 16) }); }
+  for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) { const a = rects[i], c = rects[j]; if (a.el === c.el) continue;
+    const ix = Math.min(a.q.right, c.q.right) - Math.max(a.q.left, c.q.left), iy = Math.min(a.q.bottom, c.q.bottom) - Math.max(a.q.top, c.q.top); if (ix > 2 && iy > 2) out.push('OVERLAP ' + a.t + ' | ' + c.t); }
+  const pr = panel.getBoundingClientRect();
+  panel.querySelectorAll('svg').forEach(s => { const r = s.getBoundingClientRect(); if (r.right > pr.right + 1 || r.left < pr.left - 1) out.push('CHART OUTSIDE PANEL'); });
+  return [...new Set(out)];
+};
+for (const scheme of ['dark', 'light']) for (const skin of ['space', 'radio']) for (const [w, h] of [[320, 568], [390, 844]]) {
+  const c = await b.newContext({ viewport: { width: w, height: h }, colorScheme: scheme, hasTouch: true, isMobile: true });
+  const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
+  await p.addInitScript(s => localStorage.setItem('tf2.settings', JSON.stringify({ skin: s, mode: 'degrees' })), skin);
+  await p.goto(APP); await p.waitForTimeout(500);
+  await p.evaluate(() => { for (let i = 0; i < 8; i++) { nextQuestion(); if (i % 3) answerDegree(Q.target); else { Q.target = 8; answerDegree(7); } } });
+  for (const m of ['degrees', 'context', 'key']) {
+    await p.evaluate(m => { setMode(m); openSheet(); }, m); await p.waitForTimeout(150);
+    let r = await p.evaluate(panelCheck, '#sheet'); ok(r.length === 0, `settings ${scheme} ${skin} ${w} ${m}: ${r.slice(0, 4).join(' ;; ')}`);
+    await p.evaluate(() => closeSheet());
+  }
+  for (const m of ['degrees', 'quality', 'context']) {
+    await p.evaluate(m => openProgress(m), m); await p.waitForTimeout(150);
+    const r = await p.evaluate(panelCheck, '#progress'); ok(r.length === 0, `progress ${scheme} ${skin} ${w} ${m}: ${r.slice(0, 4).join(' ;; ')}`);
+    if (scheme === 'dark' && w === 390 && m === 'degrees') await p.screenshot({ path: `${shots}${skin}-progress.png` });
+    await p.evaluate(() => closeProgress());
+  }
+  if (scheme === 'dark' && w === 390) { await p.evaluate(() => openSheet()); await p.waitForTimeout(150); await p.screenshot({ path: `${shots}${skin}-settings.png` }); }
+  ok(errs.length === 0, `panel errors ${scheme} ${skin} ${w}: ${errs.join('|')}`);
+  await c.close();
+}
 await b.close();
 process.exitCode = ok.done() ? 1 : 0;

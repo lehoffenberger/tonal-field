@@ -65,6 +65,23 @@ to my home screen as an installable PWA with offline support.
   `qualDrone` on each chord's root, Sing `singDrone`). The drone is tonic + fifth as soft
   filtered sawtooths (170 Hz high-pass) so phone speakers can play its overtones; ~12 dB
   under a note on a phone at the default volume.
+- Progress page (tap the header score, or Settings → Progress): today / 30-day / best-streak
+  tiles, accuracy per day for 30 days (one blue series, tap a day), a mix-ups grid (rows
+  played, columns answered; one orange scale) with a top mix-ups list, weak spots and the
+  per-item list. Data: `STATS.days[YYYY-MM-DD][mode]={n,c}` (last 120 days), `STATS.best`.
+- Streak moments every 5 in a row: "×5" badge under the score, a warp in Interstellar, an
+  LED chase on the radio, a double tick.
+- Tap sounds: a short unpitched filtered-noise click on controls (glassy in Interstellar,
+  mechanical on the radio), never pitched so it can't confuse the ear. Toggle in Settings.
+- Mood: Auto (night 8 pm–7 am) / Day / Night. Night forces dark, dims (overlay), halves star
+  speed and count, softens the corona.
+- Motion: labels glide in on mode change (`#nodes.enter`, `--i` stagger), the answer pops,
+  feedback slides up, the field fades between modes; all off with reduced motion.
+- Launch: iPhone launch images in icons/splash/ (made by tests/tools/splash.mjs) and, in the
+  home-screen app only, a logo overlay (`#intro`) that fades into the app.
+- Lock screen / earbuds for Pocket mode: a silent looping <audio> makes iOS show Now Playing;
+  Media Session play/pause toggle Pocket mode, next skips, previous replays the question.
+- Settings are grouped into inset cards (`groupify`) like iOS Settings.
 - Backup in Settings: copy/paste or save/load a JSON of settings + stats. On iPhone,
   Safari and the home-screen app have separate storage.
 - iOS: `navigator.audioSession.type='playback'` so sound ignores the silent switch; the

@@ -110,5 +110,58 @@ await E(p, () => { STATS = freshStats(); });
 ok(await E(p, d => importData(d) && !!STATS.int['5'], dump), 'backup round-trip');
 ok(p.errs.length === 0, 'no errors (misc): ' + p.errs.join('|'));
 
+// ---------- premium: progress page, grouped settings, streaks, night, tap sounds, lock screen, motion, launch
+p = await page(b, { mode: 'degrees', ton: 'maj', degSet: 'scale' });
+await E(p, () => { window.__vib = []; navigator.vibrate = x => { __vib.push(x); return true; }; });
+// five right in a row: logged for today, streak moment fires
+await E(p, () => { for (let i = 0; i < 5; i++) { nextQuestion(); answerDegree(Q.target); } });
+await p.waitForTimeout(500);
+ok(await E(p, () => STATS.days[dayKey()].degrees.n === 5 && STATS.best >= 5), 'answers are logged per day; best streak kept');
+ok(await E(p, () => $('#streakBadge').textContent === '×5' && $('#streakBadge').classList.contains('go') && __vib.some(v => v.length === 3 && v[0] === 10)), 'every 5 in a row: badge + double tick');
+// a couple of mix-ups, then open Progress from the score
+await E(p, () => { nextQuestion(); Q.target = 8; answerDegree(7); nextQuestion(); Q.target = 8; answerDegree(7); });
+await p.click('#score'); await p.waitForTimeout(200);
+ok(await E(p, () => !$('#progress').hidden && document.querySelectorAll('#progBody .tile').length === 3), 'score opens Progress with three tiles');
+ok(await E(p, () => document.querySelectorAll('#progBody .bar').length === 30 && document.querySelectorAll('#progBody .hit').length === 30), '30-day chart has a bar (or empty mark) per day');
+ok(await E(p, () => document.querySelectorAll('#progBody rect[data-tip^="Played"]').length === 132), 'mix-ups grid: 12×12 minus the diagonal');
+ok(await E(p, () => [...document.querySelectorAll('.mixes li')].some(li => li.textContent.includes('♭6') && li.textContent.includes('5'))), 'top mix-ups list names ♭6 → 5');
+await E(p, () => document.querySelectorAll('#progBody .hit')[29].dispatchEvent(new MouseEvent('click', { bubbles: true })));
+ok(await E(p, () => !$('#tip').hidden && $('#tip').textContent.startsWith('Today')), 'tapping a day shows its numbers');
+await E(p, () => document.querySelector('#progModes [data-v=intervals]').click());
+ok(await E(p, () => progMode === 'intervals' && $('#progBody').textContent.includes('No mix-ups yet')), 'switching modes in Progress');
+await E(p, () => closeProgress());
+// grouped settings, mood, tap sounds
+await p.click('#btnGear'); await p.waitForTimeout(150);
+ok(await E(p, () => document.querySelectorAll('#settings .grp').length >= 4 && !!document.querySelector('#openProgress')), 'settings in grouped sections, with a Progress row');
+await E(p, () => { document.querySelector('#settings [data-seg=mood] [data-v=night]').click(); });
+ok(await E(p, () => document.body.dataset.mood === 'night' && document.documentElement.dataset.theme === 'dark'), 'Night mood: darker and forced dark');
+await E(p, () => { document.querySelector('#settings [data-seg=mood] [data-v=day]').click(); });
+ok(await E(p, () => document.body.dataset.mood === '' && !document.documentElement.dataset.theme), 'Day mood restores');
+await E(p, () => closeSheet());
+await E(p, () => { window.__clicks = 0; const o = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function () { if (this.buffer === clickBuf) __clicks++; return o.apply(this, arguments); }; });
+await p.click('#btnReplay'); ok(await E(p, () => __clicks === 1), 'tap sound on a control');
+await E(p, () => { S.taps = false; __clicks = 0; }); await p.click('#btnReplay'); ok(await E(p, () => __clicks === 0), 'tap sounds can be turned off');
+// motion classes
+await p.click('.tabs [data-mode=intervals]'); ok(await E(p, () => $('#nodes').classList.contains('enter') && $('#field').classList.contains('swap')), 'mode switch animates labels in');
+await E(p, () => { mainAction(); answerInterval(Q.target); }); ok(await E(p, () => $('#prompt').classList.contains('pop')), 'answer pops in');
+ok(await E(p, () => !document.querySelector('#intro')), 'launch fade only in the home-screen app');
+ok(p.errs.length === 0, 'no errors (premium): ' + p.errs.join('|'));
+
+// lock-screen controls: Media Session handlers drive Pocket mode
+p = await page(b, { mode: 'intervals', voice: 'off' });
+await E(p, () => { window.__h = {}; navigator.mediaSession.setActionHandler = (a, f) => { __h[a] = f; }; HTMLMediaElement.prototype.play = function () { this.__playing = true; return Promise.resolve(); }; });
+await p.click('#btnGear'); await p.click('#btnPocket'); await E(p, () => closeSheet()); await p.waitForTimeout(400);
+ok(await E(p, () => pocket && mediaEl && mediaEl.__playing && navigator.mediaSession.playbackState === 'playing' && navigator.mediaSession.metadata.album === 'Tonal Field'), 'Pocket mode shows as playing on the lock screen');
+const q1 = await E(p, () => JSON.stringify(Q));
+await E(p, () => __h.nexttrack()); await p.waitForTimeout(150);
+ok(await E(p, (a) => pocket && JSON.stringify(Q) !== a, q1), 'lock-screen next skips to a new question');
+const q2 = await E(p, () => JSON.stringify(Q));
+await E(p, () => __h.previoustrack()); await p.waitForTimeout(150);
+ok(await E(p, (a) => JSON.stringify(Q) === a, q2), 'lock-screen previous replays the same question');
+await E(p, () => __h.pause()); ok(await E(p, () => !pocket && navigator.mediaSession.playbackState === 'paused'), 'lock-screen pause stops Pocket mode');
+await E(p, () => __h.play()); ok(await E(p, () => pocket), 'lock-screen play starts it again');
+await E(p, () => togglePocket());
+ok(p.errs.length === 0, 'no errors (media session): ' + p.errs.join('|'));
+
 await b.close();
 process.exitCode = ok.done() ? 1 : 0;
