@@ -28,7 +28,10 @@ to my home screen as an installable PWA with offline support.
    Answers resolve by holding the degree long, then walking home (5 in C: long G, A B C).
 1b. Sing: the key plays, a degree shows big (orange on the circle); sing it. Mic pitch
    detection (McLeod-style normalized autocorrelation, `detectPitch`) drives a live needle;
-   ~0.6 s within ±45 cents passes, any octave. Skip counts as a miss. The mic is only open
+   ~0.6 s within ±45 cents passes, any octave. Skip counts as a miss. Sensitivity
+   Low/Normal/High (`MIC` gate + clarity; High enables the phone's mic auto-gain). With the
+   drone on, the quietest mic level is learned and only louder sound counts, so drone bleed
+   can't pass a note. Brief dropouts barely drain the hold. The mic is only open
    on this tab (audioSession 'play-and-record' while open, back to 'playback' after).
 2. Chord quality: maj, min, dim, aug, plus optional maj7, 7, m7, ø7, °7, played as
    block chord, arpeggio, or both.
@@ -53,7 +56,15 @@ to my home screen as an installable PWA with offline support.
 - Weak-spots practice (Settings) and session goals (10/25/50) with an end summary and
   "Practice these". Score in the header shows right/answered, goal left, streak.
 - Tap the circle to start or go to the next question; optional auto-advance.
-- Vibration on answers (Android), screen kept awake in Pocket mode.
+- Haptics (`hap(kind)`: tick/success/error/double/done): a tick on every control tap, one
+  for right, two for wrong, three when a session ends, a double tick when choosing home.
+  Android uses navigator.vibrate; iPhone (iOS 18+) has no vibration API, so the app clicks
+  a hidden `<input type="checkbox" switch>` label, which plays the system haptic. Only works
+  from a tap. Screen kept awake in Pocket mode.
+- Drones: per-mode switches (Degrees `drone`, Chords in a key `ctxDrone`, Chord quality
+  `qualDrone` on each chord's root, Sing `singDrone`). The drone is tonic + fifth as soft
+  filtered sawtooths (170 Hz high-pass) so phone speakers can play its overtones; ~12 dB
+  under a note on a phone at the default volume.
 - Backup in Settings: copy/paste or save/load a JSON of settings + stats. On iPhone,
   Safari and the home-screen app have separate storage.
 - iOS: `navigator.audioSession.type='playback'` so sound ignores the silent switch; the
@@ -126,7 +137,11 @@ to my home screen as an installable PWA with offline support.
 - Abbreviate quality names (maj, min, dim, aug).
 
 ## Testing
-Serve the folder (`python3 -m http.server`) and drive it with Playwright using
+`cd tests && npm install && npm test` serves the app on :8765 and runs three suites
+(`node run.mjs audio|behavior|layout` for one): audio levels/headroom/phone loudness/drone,
+behavior (flows, haptics incl. the iPhone switch path, drones, Sing with a fake mic,
+Find the key, voice clips, backup) and the layout sweep (screenshots in tests/shots/).
+Keep tests in the repo: the session scratch folder gets wiped. Playwright uses
 `executablePath: '/opt/pw-browsers/chromium'`. Check both themes, light and dark, at
 320×568, 375×667, 390×844, 430×932 and landscape 844×390 / 667×375 for text overlap,
 clipping and page growth. CSS gotcha: narrow-phone overrides live at the end of the

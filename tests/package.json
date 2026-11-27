@@ -1,0 +1,12 @@
+{
+  "name": "tonal-field-tests",
+  "private": true,
+  "type": "module",
+  "description": "Playwright checks for Tonal Field. Run: cd tests && npm install && npm test (serves the app on :8765).",
+  "scripts": {
+    "test": "node run.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.48.0"
+  }
+}
