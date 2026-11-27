@@ -1232,6 +1232,10 @@ function answerInterval(p){
 /* ================= Sing ================= */
 // Microphone in, pitch out (McLeod-style normalized autocorrelation). Nothing is recorded or sent anywhere.
 let mic=null,singTimer=null,singLast=0;
+// iPhone plays everything quieter while the mic is on (record-and-play mode), so Sing gets ~3 dB back.
+// Only where that happens (navigator.audioSession = Safari on iOS); it stays under the limiter.
+const MIC_BOOST=1.4;
+function setMaster(){if(master)master.gain.setTargetAtTime(S.vol*(mic&&navigator.audioSession?MIC_BOOST:1),ctx.currentTime,.05);}
 // sensitivity: [quietest level counted as singing, pitch clarity needed]
 const MIC={low:[.008,.6],normal:[.0035,.5],high:[.0015,.42]};
 async function micStart(){
@@ -1240,10 +1244,10 @@ async function micStart(){
   try{
     const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:S.micSens==='high'}});
     ac();const src=ctx.createMediaStreamSource(st),an=ctx.createAnalyser();an.fftSize=2048;src.connect(an);
-    mic={st,src,an,buf:new Float32Array(an.fftSize)};return true;
+    mic={st,src,an,buf:new Float32Array(an.fftSize)};setMaster();return true;
   }catch(e){try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(_){}return false;}
 }
-function micStop(){clearInterval(singTimer);singTimer=null;if(!mic)return;mic.st.getTracks().forEach(t=>t.stop());try{mic.src.disconnect();}catch(e){}mic=null;
+function micStop(){clearInterval(singTimer);singTimer=null;if(!mic)return;mic.st.getTracks().forEach(t=>t.stop());try{mic.src.disconnect();}catch(e){}mic=null;setMaster();
   try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}}
 // gate: quietest level treated as singing; clar: how clean the pitch must be (0–1)
 function detectPitch(buf,sr,gate=.01,clar=.55){
@@ -1860,7 +1864,7 @@ async function backup(kind){
 $('#settings').addEventListener('input',e=>{
   const t=e.target;if(!t.dataset.range)return;S[t.dataset.range]=+t.value;saveS();
   if(t.dataset.range==='droneVol'&&drone){drone.g.gain.cancelScheduledValues(now());drone.g.gain.setTargetAtTime(S.droneVol*.2,now(),.05);}
-  if(t.dataset.range==='vol'&&master){master.gain.setTargetAtTime(S.vol,now(),.05);}
+  if(t.dataset.range==='vol'&&master)setMaster();
 });
 
 /* ================= Events ================= */

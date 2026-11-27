@@ -1,5 +1,5 @@
 // Behavior checks across modes. Uses a fake microphone (an oscillator) for Sing mode.
-import { browser, page, tally } from './lib.mjs';
+import { browser, page, tally, AUDIO_HELPERS } from './lib.mjs';
 
 const b = await browser();
 const ok = tally('behavior');
@@ -89,6 +89,19 @@ ok(await E(p, () => !Q.graded), 'drone bleeding into the mic does not pass the n
 await E(p, h => __sing(h, .25), tonicHz * 2); await p.waitForTimeout(1500);
 ok(await E(p, () => Q.graded && $('#prompt').classList.contains('ok')), 'singing over the drone passes');
 ok(p.errs.length === 0, 'no errors (sing+drone): ' + p.errs.join('|'));
+// iPhone: Sing gets ~3 dB back while the mic is on (iOS plays quieter then); elsewhere no change
+ok(await E(p, () => Math.abs(master.gain.value - 1) < .02), 'no boost where iOS does not turn the sound down');
+p = await singPage({ mode: 'sing', cadence: false });
+await E(p, () => { navigator.audioSession = { type: 'playback' }; });
+await p.click('#cPlay'); await p.waitForTimeout(400);
+ok(await E(p, () => Math.abs(master.gain.value - S.vol * MIC_BOOST) < .02), 'iPhone: Sing is boosted while the mic is on');
+await p.click('.tabs [data-mode=degrees]'); await p.waitForTimeout(400);
+ok(await E(p, () => Math.abs(master.gain.value - S.vol) < .02 && !mic), 'boost removed when leaving Sing');
+// the loudest Sing moment (cadence + drone) with the boost stays at or under the limiter
+await p.addScriptTag({ content: AUDIO_HELPERS });
+const pk = await E(p, async () => { const d = await __render('glass', 3.2, () => { master.gain.value = S.vol * MIC_BOOST; S.droneVol = .5; startDrone(0); playVoicings(cadenceVs(0, 'maj'), .05, .6); }); return __peak(d); });
+ok(pk <= -1.4, 'boosted Sing peak stays at the limiter threshold (' + pk + ' dB)');
+ok(p.errs.length === 0, 'no errors (sing boost): ' + p.errs.join('|'));
 
 // ---------- Find the key: double-tap picks home (double haptic), hint after two misses
 p = await page(b, { mode: 'key' });

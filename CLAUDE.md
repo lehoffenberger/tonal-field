@@ -33,6 +33,9 @@ to my home screen as an installable PWA with offline support.
    drone on, the quietest mic level is learned and only louder sound counts, so drone bleed
    can't pass a note. Brief dropouts barely drain the hold. The mic is only open
    on this tab (audioSession 'play-and-record' while open, back to 'playback' after).
+   iPhone plays everything quieter while the mic is on, so with the mic open (and only where
+   navigator.audioSession exists) the master gets `MIC_BOOST` (~+3 dB; more would push the
+   cadence+drone peak past the limiter).
 2. Chord quality: maj, min, dim, aug, plus optional maj7, 7, m7, ø7, °7, played as
    block chord, arpeggio, or both.
 3. Chords in a key: a cadence sets the key, then 1–4 chords play; answer with Roman
