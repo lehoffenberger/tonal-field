@@ -88,6 +88,13 @@ to my home screen as an installable PWA with offline support.
 - Lock screen / earbuds for Pocket mode: a silent looping <audio> makes iOS show Now Playing;
   Media Session play/pause toggle Pocket mode, next skips, previous replays the question.
 - Settings are grouped into inset cards (`groupify`) like iOS Settings.
+- Get the app: `IS_APP()` (display-mode standalone / navigator.standalone) hides all of it in
+  the home-screen app. In a browser, Settings has a "Get the app" row opening steps for the
+  detected platform (`installPlatform`: iPhone Safari, iPhone Chrome/Firefox/Edge, Android,
+  in-app browsers like Instagram, Mac Safari, desktop). Chrome/Edge/Android get a real
+  Install button via `beforeinstallprompt`. On iPhone with progress, it offers Copy progress
+  (Safari and the home-screen app don't share storage). After 5 answers, one line under an
+  answer suggests it, once per launch; "Not now", "How" or installing ends that for good.
 - Pick exactly what's practiced: chip rows in Settings (`pickRow`/`togglePick`). Degrees,
   Sing and Intervals have presets plus "Custom" (`degPick`/`singPick`/`intPick`); Chord
   quality toggles each quality; Chords in a key toggles single chords (`S.chordOn[id]`,

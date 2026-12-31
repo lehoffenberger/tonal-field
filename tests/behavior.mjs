@@ -228,5 +228,52 @@ await E(p, () => { closeSheet(); S.taps = true; renderTaps(); });
 await p.click('#btnTaps'); ok(await E(p, () => S.taps === false && $('#btnTaps').getAttribute('aria-label') === 'Tap sounds off'), 'header button turns tap sounds off');
 await p.click('#btnTaps'); ok(await E(p, () => S.taps === true && $('#btnTaps').getAttribute('aria-pressed') === 'true'), 'and back on');
 
+// ---------- Get the app: instructions depend on how the app is opened
+const UA = {
+  iosSafari: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+  iosChrome: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1',
+  android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+  instagram: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 357.0.0.25.101',
+  macSafari: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15',
+};
+const installText = async (ua, extra) => { const q = await page(b, { mode: 'degrees' }, { userAgent: ua, ...(extra || {}) }); await q.evaluate(() => { openSheet(); }); await q.waitForTimeout(100);
+  const shown = await q.evaluate(() => !$('#openInstall').hidden); await q.evaluate(() => openInstall()); await q.waitForTimeout(100); return [q, shown, await q.evaluate(() => $('#installBody').textContent)]; };
+let [q, shown, t] = await installText(UA.iosSafari);
+ok(shown && t.includes('Share') && t.includes('Add to Home Screen') && t.includes('Add'), 'iPhone Safari: Share → Add to Home Screen steps');
+ok(!t.includes('Copy progress'), 'no progress note when there is nothing to carry over');
+// opening the steps from Settings counts as seen (nudge off); reset to test the nudge itself
+await q.evaluate(() => { closeInstall(); store.set('tf2.nudgeOff', false); for (let i = 0; i < 5; i++) { nextQuestion(); answerDegree(Q.target); } }); await q.waitForTimeout(150);
+ok(await q.evaluate(() => !!document.querySelector('#feedback .nudge-line')), 'after five answers, one line under the answer suggests the app');
+await q.evaluate(() => { nextQuestion(); answerDegree(Q.target); }); await q.waitForTimeout(150);
+ok(await q.evaluate(() => !document.querySelector('#feedback .nudge-line')), 'only once per launch');
+await q.evaluate(() => { nudgedThisLaunch = false; nextQuestion(); answerDegree(Q.target); }); await q.waitForTimeout(150);
+await q.evaluate(() => document.querySelector('[data-act=nudgego]').click()); await q.waitForTimeout(100);
+ok(await q.evaluate(() => !$('#install').hidden && !document.querySelector('.nudge-line') && $('#installBody').textContent.includes('Copy progress')), 'How opens the steps, with the copy-your-progress note');
+await q.evaluate(() => { closeInstall(); nudgedThisLaunch = false; nextQuestion(); answerDegree(Q.target); }); await q.waitForTimeout(150);
+ok(await q.evaluate(() => !document.querySelector('.nudge-line')), 'never again once used');
+ok(q.errs.length === 0, 'no errors (iOS Safari install): ' + q.errs.join('|')); await q.close();
+[q, shown, t] = await installText(UA.iosChrome);
+ok(shown && t.includes('Add to Home Screen') && t.includes('Safari'), 'iPhone Chrome: share-sheet steps, Safari as fallback'); await q.close();
+[q, shown, t] = await installText(UA.instagram);
+ok(t.includes('built-in browser') && t.includes('Open in Safari'), 'in-app browser: open in Safari first'); await q.close();
+[q, shown, t] = await installText(UA.macSafari);
+ok(t.includes('Add to Dock'), 'Mac Safari: File → Add to Dock'); await q.close();
+// Android/Chrome: the browser offers installation directly → our Install button uses it
+q = await page(b, { mode: 'degrees' }, { userAgent: UA.android });
+await q.evaluate(() => { window.__prompted = false; const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => { window.__prompted = true; }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); dispatchEvent(e); openInstall(); });
+ok(await q.evaluate(() => !!document.querySelector('#doInstall')), 'Android: a one-tap Install button');
+await q.evaluate(() => document.querySelector('#doInstall').click()); await q.waitForTimeout(150);
+ok(await q.evaluate(() => window.__prompted && !document.querySelector('#doInstall')), 'Install opens the browser’s install prompt');
+await q.evaluate(() => { closeInstall(); dispatchEvent(new Event('appinstalled')); });
+ok(await q.evaluate(() => store.get('tf2.nudgeOff', false)), 'after installing, no more suggestions');
+ok(q.errs.length === 0, 'no errors (Android install): ' + q.errs.join('|')); await q.close();
+// already the home-screen app: nothing to set up, no entry, no nudge
+q = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: UA.iosSafari }).then(c => c.newPage());
+await q.addInitScript(() => { Object.defineProperty(navigator, 'standalone', { value: true }); localStorage.setItem('tf2.seen', 'true'); });
+await q.goto('http://localhost:8765/'); await q.waitForTimeout(400);
+ok(await q.evaluate(() => $('#openInstall').hidden && IS_APP()), 'home-screen app: no "Get the app" entry');
+await q.evaluate(() => { for (let i = 0; i < 6; i++) { nextQuestion(); answerDegree(Q.target); } }); await q.waitForTimeout(2200);
+ok(await q.evaluate(() => !document.querySelector('.nudge-line')), 'home-screen app: no suggestion'); await q.close();
+
 await b.close();
 process.exitCode = ok.done() ? 1 : 0;

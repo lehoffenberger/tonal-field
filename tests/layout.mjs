@@ -98,6 +98,9 @@ for (const scheme of ['dark', 'light']) for (const skin of ['space', 'radio']) f
     if (scheme === 'dark' && w === 390 && m === 'degrees') await p.screenshot({ path: `${shots}${skin}-progress.png` });
     await p.evaluate(() => closeProgress());
   }
+  await p.evaluate(() => openInstall()); await p.waitForTimeout(150);
+  { const r = await p.evaluate(panelCheck, '#install'); ok(r.length === 0, `get-the-app ${scheme} ${skin} ${w}: ${r.slice(0, 4).join(' ;; ')}`); }
+  await p.evaluate(() => closeInstall());
   if (scheme === 'dark' && w === 390) { await p.evaluate(() => openSheet()); await p.waitForTimeout(150); await p.screenshot({ path: `${shots}${skin}-settings.png` }); }
   ok(errs.length === 0, `panel errors ${scheme} ${skin} ${w}: ${errs.join('|')}`);
   await c.close();

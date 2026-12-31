@@ -467,6 +467,18 @@ body[data-skin="radio"] .picks button{font-family:var(--fd);font-size:18px}
 body[data-skin="radio"] .grp{background:color-mix(in oklab,var(--ink) 6%,var(--panel))}
 .grp>.row+.row,.grp>.row+.backup,.grp>.sub+.row{border-top:1px solid var(--line)}
 .grp>.row{padding:10px 0}.grp>.row:has(.seg){flex-wrap:wrap}.grp>.row>.seg{flex-wrap:wrap;justify-content:flex-end;margin-left:auto;flex:0 1 auto;max-width:100%}.grp>.sub{margin:10px 0 4px}.grp>.backup{padding:10px 0}
+.prog-link+.prog-link{margin-top:8px}
+.nudge-line .fb-mark svg{width:15px;height:15px;color:var(--blue);vertical-align:-2px}
+.nudge-line .fb-feel .link{margin-right:14px}
+.steps{margin:6px 0 12px;padding:0;list-style:none;counter-reset:st}
+.steps li{counter-increment:st;position:relative;padding:8px 0 8px 34px;font-size:14px;line-height:1.45;color:var(--ink)}
+.steps li::before{content:counter(st);position:absolute;left:0;top:7px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:color-mix(in oklab,var(--orange) 16%,transparent);color:var(--orange)}
+.glyph{display:inline-grid;place-items:center;width:24px;height:24px;margin:0 2px;vertical-align:-6px;border-radius:6px;background:color-mix(in oklab,var(--ink) 8%,transparent)}
+.glyph svg{width:16px;height:16px}
+.install-btn{display:block;width:100%;min-height:48px;margin:8px 0 12px;border-radius:14px;background:var(--orange);color:#fff;font-size:15px;font-weight:600}
+body[data-skin="radio"] .install-btn{font-family:var(--fd);font-size:20px;font-weight:400}
+.carry{padding:10px 14px;border-radius:14px;background:color-mix(in oklab,var(--ink) 5%,var(--bg));margin:4px 0 12px}
+.carry .sub{margin:0 0 6px}
 .prog-link{display:flex;justify-content:space-between;align-items:center;width:100%;padding:13px 14px;border-radius:14px;font-size:14px;background:color-mix(in oklab,var(--ink) 5%,var(--bg));min-height:44px}
 body[data-skin="radio"] .prog-link{background:color-mix(in oklab,var(--ink) 6%,var(--panel));font-family:var(--fd);font-size:19px}
 .prog-link span:first-child{display:flex;gap:10px;align-items:center}.prog-link svg{width:18px;height:18px;color:var(--blue)}
@@ -619,7 +631,15 @@ details summary::-webkit-details-marker{display:none}
   <aside class="panel" role="dialog" aria-modal="true" aria-label="Settings">
     <div class="sheet-head"><h2 style="margin:0" id="setTitle">Settings</h2><button class="icon" data-close aria-label="Close settings">Close</button></div>
     <button class="prog-link" id="openProgress"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>Progress</span><span aria-hidden="true">›</span></button>
+    <button class="prog-link" id="openInstall" hidden><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/></svg>Get the app</span><span aria-hidden="true">›</span></button>
     <div id="settings"></div>
+  </aside>
+</div>
+<div class="sheet" id="install" hidden>
+  <div class="scrim" data-close></div>
+  <aside class="panel" role="dialog" aria-modal="true" aria-label="Get the app">
+    <div class="sheet-head"><h2 style="margin:0">Get the app</h2><button class="icon" data-close aria-label="Close">Close</button></div>
+    <div id="installBody" class="helpbody"></div>
   </aside>
 </div>
 <div class="sheet" id="progress" hidden>
@@ -1087,6 +1107,7 @@ function scored(ok,miss=[]){
   miss.forEach(id=>session.miss[id]=(session.miss[id]||0)+1);
   if(S.goal&&S.mode!=='key'&&session.n>=S.goal)session.done=true;
   store.set('tf2.seen',true);updateScore();renderStats();fx(ok);buzz(ok);
+  setTimeout(maybeNudge,0);
   if(session.done){queueMicrotask(showSummary);setTimeout(()=>hap('done'),260);}
   else if(ok&&S.auto&&!pocket&&S.mode!=='key'&&S.mode!=='sing'){const q=Q;later(1.6,()=>{if(Q===q&&Q.graded&&!pocket&&!$('#nameIn'))nextQuestion();});}
 }
@@ -1726,6 +1747,58 @@ function showTip(el){const t=$('#tip'),r=el.getBoundingClientRect();t.textConten
 $('#progBody').addEventListener('click',e=>{const el=e.target.closest('[data-tip]');if(el)showTip(el);});
 $('#progBody').addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const el=e.target.closest('[data-tip]');if(el)showTip(el);});
 
+/* ================= Get the app (add to home screen) ================= */
+// Running as the installed app? (iOS sets navigator.standalone; everyone else uses display-mode)
+const IS_APP=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
+const IS_IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function installPlatform(){const ua=navigator.userAgent;
+  if(/FBAN|FBAV|Instagram|LinkedInApp|Snapchat|musical_ly|TikTok|Line\/|GSA\/|; wv\)/.test(ua))return 'inapp';   // another app's built-in browser
+  if(IS_IOS)return /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua)?'ios-other':'ios-safari';
+  if(/Android/.test(ua))return 'android';
+  if(/Macintosh/.test(ua)&&/Safari/.test(ua)&&!/Chrome|Chromium|Edg|Firefox/.test(ua))return 'mac-safari';
+  return 'desktop';}
+// Chrome/Edge/Android can install directly: keep the browser's prompt for our own Install button
+let installEvt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(!$('#install').hidden)renderInstall();});
+addEventListener('appinstalled',()=>{installEvt=null;hideNudge(true);renderInstallEntry();if(!$('#install').hidden)renderInstall();});
+const GL={share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11"/><path d="m8 7.5 4-4 4 4"/><path d="M7 10.5H5.5v10h13v-10H17"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>',
+  dots:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="18" cy="12" r="1.2" fill="currentColor"/></svg>',
+  menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="6" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="18" r="1.2" fill="currentColor"/></svg>'};
+const G=k=>`<span class="glyph">${GL[k]}</span>`;
+function hasProgress(){return ['deg','int','qual','ctx','sing'].some(k=>Object.keys(STATS[k]||{}).length)||Object.keys(STATS.days||{}).length>0;}
+function renderInstallEntry(){$('#openInstall').hidden=IS_APP();}
+function renderInstall(){
+  const pf=installPlatform();let lead='',steps=[],btn='';
+  if(IS_APP())lead='You’re already using the app version. Nothing to set up.';
+  else if(installEvt){lead='Your browser can install Tonal Field as an app.';btn='<button class="install-btn" id="doInstall">Install</button>';}
+  else if(pf==='ios-safari')steps=[`Tap ${G('share')} <b>Share</b>. On newer iPhones it’s inside the ${G('dots')} menu.`,`Scroll down and tap ${G('plus')} <b>Add to Home Screen</b>.`,'Tap <b>Add</b>, then open Tonal Field from your home screen.'];
+  else if(pf==='ios-other')steps=[`Tap ${G('share')} <b>Share</b> (by the address bar or in the ${G('dots')} menu).`,`Tap ${G('plus')} <b>Add to Home Screen</b>, then <b>Add</b>.`,'Don’t see it? Open this page in Safari and add it from there.'];
+  else if(pf==='android')steps=[`Tap ${G('menu')} in the top corner.`,'Tap <b>Install app</b> or <b>Add to Home screen</b>.','Open Tonal Field from your home screen.'];
+  else if(pf==='inapp'){lead='You’re in another app’s built-in browser, which can’t add apps to your home screen.';steps=[`Tap ${G('dots')} or ${G('share')} and choose <b>Open in Safari</b> (or <b>Open in browser</b>).`,'Then open this panel again for the last steps.'];}
+  else if(pf==='mac-safari')steps=['In the menu bar, choose <b>File</b> → <b>Add to Dock</b>.'];
+  else steps=['Look for the install icon at the right end of the address bar, or open the browser menu.','Choose <b>Install Tonal Field</b>.'];
+  const carry=!IS_APP()&&IS_IOS&&hasProgress()?`<div class="carry"><p class="sub">Your progress stays here in the browser. Copy it now, then in the app go to Settings → Backup → Paste progress.</p><button class="link" id="instCopy">Copy progress</button> <span class="sub" id="instMsg"></span></div>`:'';
+  const why=IS_APP()?'':'<p>As an app it opens full screen without the browser bars, works offline, and Pocket mode gets lock-screen controls.</p>';
+  $('#installBody').innerHTML=(lead?`<p>${lead}</p>`:'')+btn+(steps.length?`<ol class="steps">${steps.map(x=>`<li>${x}</li>`).join('')}</ol>`:'')+carry+why;
+}
+function openInstall(){$('#sheet').hidden=true;hideNudge(true);renderInstall();$('#install').hidden=false;const c=$('#install [data-close].icon');c&&c.focus();}
+function closeInstall(){$('#install').hidden=true;}
+$('#openInstall').onclick=openInstall;
+$('#install').addEventListener('click',async e=>{
+  if(e.target.closest('[data-close]'))return closeInstall();
+  if(e.target.id==='doInstall'&&installEvt){const ev=installEvt;installEvt=null;try{ev.prompt();await ev.userChoice;}catch(_){}renderInstall();}
+  if(e.target.id==='instCopy'){const m=$('#instMsg');try{await navigator.clipboard.writeText(exportData());m.textContent='Copied.';}catch(_){window.prompt('Copy this text:',exportData());}}
+});
+// after a few answers in the browser, one line under the answer suggests the app (once per launch;
+// "Not now" or opening the steps hides it for good; Settings keeps the entry). Never in Find the key.
+let nudgedThisLaunch=false;
+function maybeNudge(){if(IS_APP()||pocket||nudgedThisLaunch||S.mode==='key'||store.get('tf2.nudgeOff',false))return;
+  const n=Object.values(STATS.days||{}).reduce((a,d)=>a+Object.values(d).reduce((x,e)=>x+e.n,0),0),fb=$('#feedback');
+  if(n<5||!fb.firstChild)return;nudgedThisLaunch=true;
+  fb.insertAdjacentHTML('beforeend',`<div class="fb-line nudge-line"><span class="fb-mark">${GL.share}</span><span class="fb-text">Add Tonal Field to your home screen<span class="fb-feel"><button class="link" data-act="nudgego">How</button><button class="link" data-act="nudgex">Not now</button></span></span></div>`);}
+function hideNudge(forever){document.querySelectorAll('.nudge-line').forEach(x=>x.remove());if(forever)store.set('tf2.nudgeOff',true);}
+
 /* ================= Settings UI ================= */
 const rowSeg=(label,prop,opts,sub='')=>`<div class="row"><label>${label}${sub?`<small>${sub}</small>`:''}</label><div class="seg sq" data-seg="${prop}">${opts.map(([v,t])=>`<button data-v="${v}" aria-pressed="${String(S[prop])===String(v)}">${t}</button>`).join('')}</div></div>`;
 const rowChk=(label,prop,sub='')=>`<div class="row"><label for="c_${prop}">${label}${sub?`<small>${sub}</small>`:''}</label><input type="checkbox" id="c_${prop}" data-chk="${prop}" ${S[prop]?'checked':''}></div>`;
@@ -1885,7 +1958,7 @@ $('#nodes').addEventListener('click',e=>{
   }
 });
 $('#feedback').addEventListener('click',e=>{
-  const b=e.target.closest('[data-act]');if(!b||!Q)return;const i=+b.dataset.i,act=b.dataset.act;
+  const b=e.target.closest('[data-act]');if(b&&b.dataset.act==='nudgego')return openInstall();if(b&&b.dataset.act==='nudgex')return hideNudge(true);if(!b||!Q)return;const i=+b.dataset.i,act=b.dataset.act;
   if(act==='hear'||act==='mine'||act==='home'){const c=act==='mine'?BYID[Q.answers[i]]:Q.items[i].chord;playChordInKey(c,act==='mine'?0:Q.items[i].inv,act==='home');}
   if(act==='prog'){ac();stopAll();const e2=playVoicings(Q.vs,now()+.08,S.tempo);sounding(e2-now());}
   if(act==='myprog'){ac();stopAll();const e2=playVoicings(voiceSeq(Q.key,Q.answers.map(id=>({chord:BYID[id],inv:0}))),now()+.08,S.tempo);sounding(e2-now());}
@@ -1952,6 +2025,7 @@ document.addEventListener('keydown',e=>{
   if(!$('#sheet').hidden){if(e.key==='Escape')closeSheet();return;}
   if(!$('#progress').hidden){if(e.key==='Escape')closeProgress();return;}
   if(!$('#help').hidden){if(e.key==='Escape'){$('#help').hidden=true;$('#btnHelp').focus();}return;}
+  if(!$('#install').hidden){if(e.key==='Escape')closeInstall();return;}
   if(e.target.closest('select,input')||e.metaKey||e.ctrlKey||e.altKey)return;
   const k=e.key.toLowerCase();
   if(S.mode==='key'){
@@ -2023,7 +2097,7 @@ $('#sheet').addEventListener('click',e=>{if(e.target.closest('[data-close]'))clo
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(readColors,50));
 new MutationObserver(()=>setTimeout(readColors,50)).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
-applyMood();renderTaps();initSky();setSkin(S.skin);setMode(S.mode);readColors();requestAnimationFrame(drawScope);
+applyMood();renderTaps();renderInstallEntry();initSky();setSkin(S.skin);setMode(S.mode);readColors();requestAnimationFrame(drawScope);
 // launch: in the home-screen app, the logo (same as the launch image) fades into the app
 (function(){const el=$('#intro');const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   if(!app||matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();return;}
