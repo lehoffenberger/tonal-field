@@ -468,6 +468,10 @@ body[data-skin="radio"] .grp{background:color-mix(in oklab,var(--ink) 6%,var(--p
 .grp>.row+.row,.grp>.row+.backup,.grp>.sub+.row{border-top:1px solid var(--line)}
 .grp>.row{padding:10px 0}.grp>.row:has(.seg){flex-wrap:wrap}.grp>.row>.seg{flex-wrap:wrap;justify-content:flex-end;margin-left:auto;flex:0 1 auto;max-width:100%}.grp>.sub{margin:10px 0 4px}.grp>.backup{padding:10px 0}
 .prog-link+.prog-link{margin-top:8px}
+/* quiet share link under the Progress / Get the app rows */
+.share-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:2px;font-size:13px;color:var(--muted)}
+.share-link svg{width:16px;height:16px}.share-link.done{color:var(--blue)}
+body[data-skin="radio"] .share-link{font-family:var(--fd);font-size:17px}
 .nudge-line .fb-mark svg{width:15px;height:15px;color:var(--blue);vertical-align:-2px}
 .nudge-line .fb-feel .link{margin-right:14px}
 .steps{margin:6px 0 12px;padding:0;list-style:none;counter-reset:st}
@@ -632,6 +636,7 @@ details summary::-webkit-details-marker{display:none}
     <div class="sheet-head"><h2 style="margin:0" id="setTitle">Settings</h2><button class="icon" data-close aria-label="Close settings">Close</button></div>
     <button class="prog-link" id="openProgress"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>Progress</span><span aria-hidden="true">›</span></button>
     <button class="prog-link" id="openInstall" hidden><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/></svg>Get the app</span><span aria-hidden="true">›</span></button>
+    <button class="share-link" id="shareLink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11"/><path d="m8 7.5 4-4 4 4"/><path d="M7 10.5H5.5v10h13v-10H17"/></svg><span>Share with a friend</span></button>
     <div id="settings"></div>
   </aside>
 </div>
@@ -1798,6 +1803,13 @@ function maybeNudge(){if(IS_APP()||pocket||nudgedThisLaunch||S.mode==='key'||sto
   if(n<5||!fb.firstChild)return;nudgedThisLaunch=true;
   fb.insertAdjacentHTML('beforeend',`<div class="fb-line nudge-line"><span class="fb-mark">${GL.share}</span><span class="fb-text">Add Tonal Field to your home screen<span class="fb-feel"><button class="link" data-act="nudgego">How</button><button class="link" data-act="nudgex">Not now</button></span></span></div>`);}
 function hideNudge(forever){document.querySelectorAll('.nudge-line').forEach(x=>x.remove());if(forever)store.set('tf2.nudgeOff',true);}
+
+/* ================= Share with a friend: copy the app's link ================= */
+// the page's own address without query/hash (in the home-screen app this is still the GitHub Pages URL)
+const appLink=()=>new URL('./',location.href).href;
+$('#shareLink').onclick=async()=>{const b=$('#shareLink'),t=b.querySelector('span'),url=appLink();
+  try{await navigator.clipboard.writeText(url);}catch(e){window.prompt('Copy this link:',url);return;}
+  t.textContent='Link copied';b.classList.add('done');clearTimeout(b._t);b._t=setTimeout(()=>{t.textContent='Share with a friend';b.classList.remove('done');},2200);};
 
 /* ================= Settings UI ================= */
 const rowSeg=(label,prop,opts,sub='')=>`<div class="row"><label>${label}${sub?`<small>${sub}</small>`:''}</label><div class="seg sq" data-seg="${prop}">${opts.map(([v,t])=>`<button data-v="${v}" aria-pressed="${String(S[prop])===String(v)}">${t}</button>`).join('')}</div></div>`;

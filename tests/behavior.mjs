@@ -275,5 +275,13 @@ ok(await q.evaluate(() => $('#openInstall').hidden && IS_APP()), 'home-screen ap
 await q.evaluate(() => { for (let i = 0; i < 6; i++) { nextQuestion(); answerDegree(Q.target); } }); await q.waitForTimeout(2200);
 ok(await q.evaluate(() => !document.querySelector('.nudge-line')), 'home-screen app: no suggestion'); await q.close();
 
+// ---------- share with a friend: copies the clean app link
+q = await page(b, { mode: 'degrees' }, { path: '?from=test#x' });
+await q.evaluate(() => { window.__copied = null; navigator.clipboard.writeText = async t => { window.__copied = t; }; openSheet(); });
+await q.click('#shareLink'); await q.waitForTimeout(100);
+ok(await q.evaluate(() => window.__copied === 'http://localhost:8765/' && $('#shareLink').textContent.includes('Link copied')), 'share copies the app link (no extras) and confirms');
+await q.waitForTimeout(2400); ok(await q.evaluate(() => $('#shareLink').textContent.includes('Share with a friend')), 'label returns after a moment');
+ok(q.errs.length === 0, 'no errors (share): ' + q.errs.join('|')); await q.close();
+
 await b.close();
 process.exitCode = ok.done() ? 1 : 0;
