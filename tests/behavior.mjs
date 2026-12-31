@@ -283,5 +283,37 @@ ok(await q.evaluate(() => window.__copied === 'http://localhost:8765/' && $('#sh
 await q.waitForTimeout(2400); ok(await q.evaluate(() => $('#shareLink').textContent.includes('Share with a friend')), 'label returns after a moment');
 ok(q.errs.length === 0, 'no errors (share): ' + q.errs.join('|')); await q.close();
 
+// ---------- Listen: live key detection from music heard through the mic
+const CHORD_MIC = (prog) => { navigator.mediaDevices.getUserMedia = async () => {
+  const x = new AudioContext(); await x.resume(); const d = x.createMediaStreamDestination(), mf = m => 440 * Math.pow(2, (m - 69) / 12);
+  const voices = [0, 1, 2, 3].map(() => { const o = x.createOscillator(), g = x.createGain(); o.type = 'triangle'; g.gain.value = .12; o.connect(g).connect(d); o.start(); return o; });
+  const t0 = x.currentTime; for (let rep = 0; rep < 12; rep++) prog.forEach((ch, i) => { const t = t0 + (rep * prog.length + i) * .6; ch.forEach((m, v) => voices[v].frequency.setValueAtTime(mf(m), t)); });
+  return d.stream; }; };
+const listenPage = async (prog) => { const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); const q = await c.newPage(); q.errs = []; q.on('pageerror', e => q.errs.push(String(e)));
+  await q.addInitScript(() => { localStorage.setItem('tf2.settings', JSON.stringify({ mode: 'key' })); localStorage.setItem('tf2.seen', 'true'); });
+  await q.addInitScript(CHORD_MIC, prog); await q.goto('http://localhost:8765/'); await q.waitForTimeout(500); return q; };
+// key-finding itself, on clean pitch-class profiles
+q = await page(b, { mode: 'key' });
+ok(await q.evaluate(() => { const ch = Array(12).fill(0); [0, 2, 4, 5, 7, 9, 11].forEach(p => ch[p] = 1); ch[0] = 2; ch[4] = 1.5; ch[7] = 1.6; const k = keyScores(ch)[0]; return k.pc === 0 && k.ton === 'maj'; }), 'key profiles: C major scale → C major');
+ok(await q.evaluate(() => { const ch = Array(12).fill(0); [9, 11, 0, 2, 4, 5, 8].forEach(p => ch[(p) % 12] = 1); ch[9] = 2; ch[0] = 1.5; ch[4] = 1.6; const k = keyScores(ch)[0]; return k.pc === 9 && k.ton === 'min'; }), 'key profiles: A harmonic minor → A minor');
+await q.close();
+// end to end: C–F–G–C through the mic
+q = await listenPage([[48, 60, 64, 67], [53, 65, 69, 72], [55, 67, 71, 74], [48, 60, 64, 67]]);
+await q.click('#kListen'); await q.waitForTimeout(300);
+ok(await q.evaluate(() => listening && document.body.classList.contains('listening') && !$('#lsCenter').hidden && getComputedStyle($('#piano')).display === 'none'), 'Listen: mic on, piano hidden, live readout shown');
+await q.waitForTimeout(7000);
+ok(await q.evaluate(() => $('#lsKey').textContent === 'C major'), 'hears C–F–G–C as C major (got ' + await q.evaluate(() => $('#lsKey').textContent) + ')');
+ok(await q.evaluate(() => document.querySelector('#nodes .pcl.tonic').textContent === 'C' && document.querySelectorAll('#nodes .pcl.in').length === 6), 'circle marks C as home and the other six scale notes');
+await q.click('#lsStop'); await q.waitForTimeout(200);
+ok(await q.evaluate(() => !listening && !mic && !document.body.classList.contains('listening') && getComputedStyle($('#piano')).display !== 'none'), 'Stop listening restores Find the key and releases the mic');
+ok(q.errs.length === 0, 'no errors (listen C): ' + q.errs.join('|')); await q.close();
+// A minor with its raised 7th (E major chord): Am–Dm–E–Am
+q = await listenPage([[45, 57, 60, 64], [50, 62, 65, 69], [52, 64, 68, 71], [45, 57, 60, 64]]);
+await q.click('#kListen'); await q.waitForTimeout(7300);
+ok(await q.evaluate(() => $('#lsKey').textContent === 'A minor'), 'hears Am–Dm–E–Am as A minor (got ' + await q.evaluate(() => $('#lsKey').textContent) + ')');
+await q.click('#lsPractice'); await q.waitForTimeout(200);
+ok(await q.evaluate(() => S.mode === 'degrees' && S.key === '9' && S.ton === 'min' && !mic), '"Practice in this key" opens Degrees in A minor');
+ok(q.errs.length === 0, 'no errors (listen Am): ' + q.errs.join('|')); await q.close();
+
 await b.close();
 process.exitCode = ok.done() ? 1 : 0;

@@ -54,6 +54,7 @@ for (const scheme of ['dark', 'light']) for (const skin of ['space', 'radio']) f
     const states = [['idle', null]];
     if (m === 'sing') states.push(['answered', () => p.evaluate(async () => { await startSing(); singDone(false); })]);
     else if (m === 'key') states.push(['picked', () => p.evaluate(() => { kPick(3); kSetTon('min'); kCheck(); })]);
+    if (m === 'key') states.push(['listening', () => p.evaluate(async () => { await listenStart(); LS.shown = { pc: 3, ton: 'min' }; LS.ch[3] = .3; listenTick(); })]);
     else states.push(['answered', () => p.evaluate(() => {
       mainAction(); const v = document.querySelector('#nodes .chip').dataset.v;
       if (Q.mode === 'context') { while (!Q.graded) answerContext(v); } else if (Q.mode === 'intervals') answerInterval(v); else if (Q.mode === 'quality') answerQuality(v); else answerDegree(v);

@@ -54,6 +54,13 @@ to my home screen as an installable PWA with offline support.
    song to a random key (setting). Difficulty filter, tempo, random song in Settings.
    Song dots sit in a ring around the circle. After two wrong checks a bulb button plays
    the song's home chord as a hint.
+   Listen (mic button): live key detection of music around you. Spectral peaks from an 8192-pt
+   analyser are folded into a chroma vector, smoothed (~2 s), and correlated with the
+   Krumhansl–Kessler major/minor profiles for all 24 keys (`keyScores`); the shown key changes
+   only after a new one leads for ~1.2 s. The 12 note names ring the circle (C at top),
+   brighter when heard; the key's notes and home stand out. "Practice in this key" sets the key
+   (Always X) and opens Degrees. Labels are built once and updated in place (re-rendering every
+   tick restarted their glide-in animation and kept them invisible).
 
 ## Other features
 - Stats with confusion tracking. Weighting uses each item's last 20 tries (`h` array),
@@ -90,6 +97,7 @@ to my home screen as an installable PWA with offline support.
 - Lock screen / earbuds for Pocket mode: a silent looping <audio> makes iOS show Now Playing;
   Media Session play/pause toggle Pocket mode, next skips, previous replays the question.
 - Settings are grouped into inset cards (`groupify`) like iOS Settings.
+- Share with a friend: a quiet link under the Settings rows copies the app's address (no query/hash).
 - Get the app: `IS_APP()` (display-mode standalone / navigator.standalone) hides all of it in
   the home-screen app. In a browser, Settings has a "Get the app" row opening steps for the
   detected platform (`installPlatform`: iPhone Safari, iPhone Chrome/Firefox/Edge, Android,

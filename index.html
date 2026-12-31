@@ -401,6 +401,19 @@ body[data-skin="space"] .wk.sel,body[data-skin="space"] .bk.sel{box-shadow:0 0 2
 #kPrev,#kNext{min-width:44px;font-size:22px}
 .krow #kReveal{margin-left:4px}
 .ringdots{position:absolute;inset:0;pointer-events:none;z-index:3}
+/* live key detection (Find the key → mic) */
+body.listening #keyCenter,body.listening #kDots,body.listening #piano,body.listening #kTon,body.listening #kHint,body.listening #kReveal,body.listening .keyui .krow:last-child{display:none!important}
+#kListen[aria-pressed="true"]{color:var(--orange)}
+.lscenter{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:56%;text-align:center;z-index:2;pointer-events:none}
+.lskey{font-family:var(--fd);font-size:clamp(18px,7.5cqi,32px);line-height:1.15;color:var(--ink)}
+body[data-skin="space"] .lskey{color:#F2F5FF;font-weight:300}
+.lssub{margin-top:6px;font-size:12px;color:var(--muted)}body[data-skin="space"] .lssub{color:rgba(225,232,250,.7)}
+.lssub i{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:var(--faint)}.lssub i.on{background:var(--blue)}
+.pcl{font-family:var(--fc);font-size:clamp(13px,4.4cqi,18px);font-weight:500;color:var(--muted);transition:opacity .25s,color .25s}
+.pcl.in{color:var(--ink)}.pcl.tonic{color:var(--orange);font-weight:700}
+body[data-skin="space"] .pcl{text-shadow:0 0 3px var(--bg),0 0 10px var(--bg)}
+body[data-skin="radio"] .pcl{font-size:clamp(17px,6cqi,24px)}
+.lsrow{display:flex;justify-content:center;align-items:center;gap:22px;min-height:48px}
 .ringdots button{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:auto;display:grid;place-items:center}
 .ringdots button::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--faint)}
 .ringdots button.pass::after{background:var(--blue);box-shadow:0 0 6px var(--blue)}
@@ -599,6 +612,7 @@ details summary::-webkit-details-marker{display:none}
           <div class="kmeta"><span class="passdot" id="kPass" title="Passed"></span><span class="lights" id="kDiff" title="Difficulty"></span></div>
         </div>
       </div>
+      <div class="lscenter" id="lsCenter" hidden><div class="lskey" id="lsKey"></div><div class="lssub" id="lsSub"></div></div>
       <div id="nodes"></div>
       <div class="ringdots" id="kDots" hidden></div>
     </div>
@@ -615,9 +629,11 @@ details summary::-webkit-details-marker{display:none}
     <div class="keyui" id="keyUI" hidden>
       <div class="krow">
         <div class="seg big" id="kTon" role="group" aria-label="Major or minor"><button data-v="maj">maj</button><button data-v="min">min</button></div>
+        <button class="tbtn ibtn" id="kListen" aria-label="Listen: find the key of music around you" title="Listen: find the key of music around you" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg></button>
         <button class="tbtn ibtn" id="kHint" aria-label="Hint: hear the home chord" title="Hint: hear the home chord" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2h5c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3z"/></svg></button>
         <button class="tbtn ibtn" id="kReveal" aria-label="Show the key" title="Show the key"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
       </div>
+      <div class="lsrow" id="lsRow" hidden><button class="link" id="lsPractice" hidden>Practice in this key</button><button class="tbtn" id="lsStop">Stop listening</button></div>
       <div class="piano" id="piano"></div>
       <div class="krow">
         <button class="tbtn" id="kPrev" aria-label="Previous song">‹</button>
@@ -1550,6 +1566,57 @@ function kHint(){const s=SONGS[K.idx];ac();K.hinted=true;const b=bus();
 function kGo(i,step=1){const was=song.playing,N=SONGS.length;songStop();let j=(i%N+N)%N;for(let n=0;n<N&&!kAllowed(j);n++)j=(j+step+N)%N;
   K=kState(j);S.song=K.idx;saveS();renderPiano();renderKeyCenter();if(was)songStart();}
 
+/* ================= Listen: live key detection from the microphone =================
+   Each tick: the spectrum's peaks are folded into 12 pitch classes (a chroma vector), smoothed over a
+   few seconds, then correlated with the Krumhansl–Kessler major/minor key profiles for all 24 keys.
+   The shown key only changes after a new one has led for a moment, so it doesn't flicker. */
+const KK_MAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],KK_MIN=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+let listening=false,LS=null;
+function corr(a,b){const n=12;let ma=0,mb=0;for(let i=0;i<n;i++){ma+=a[i];mb+=b[i];}ma/=n;mb/=n;let num=0,da=0,db=0;
+  for(let i=0;i<n;i++){const x=a[i]-ma,y=b[i]-mb;num+=x*y;da+=x*x;db+=y*y;}return da&&db?num/Math.sqrt(da*db):0;}
+// the 24 key scores for a chroma vector, best first: [{pc,ton,r}]
+function keyScores(ch){const out=[];for(let k=0;k<12;k++)for(const [ton,P] of [['maj',KK_MAJ],['min',KK_MIN]]){
+  const rot=P.map((_,i)=>P[((i-k)%12+12)%12]);out.push({pc:k,ton,r:corr(ch,rot)});}return out.sort((a,b)=>b.r-a.r);}
+function chromaFrame(an,buf,sr){an.getFloatFrequencyData(buf);const n=buf.length,hz=sr/(2*n),ch=new Float64Array(12);let tot=0;
+  const lo=Math.floor(80/hz),hi=Math.min(n-2,Math.ceil(2500/hz));
+  for(let k=lo;k<=hi;k++){const d=buf[k];if(d<-80||d<buf[k-1]||d<buf[k+1])continue;   // spectral peaks only
+    const m=Math.pow(10,d/20),f=k*hz,pc=((Math.round(12*Math.log2(f/440))+69)%12+12)%12;ch[pc]+=m;tot+=m;}
+  return tot>0?{ch:ch.map(x=>x/tot),tot}:null;}
+async function listenStart(){
+  if(listening)return;songStop();
+  if(!(await micStart())){$('#kSub').textContent='Microphone is off';return;}
+  const an=ctx.createAnalyser();an.fftSize=8192;an.smoothingTimeConstant=0;mic.src.connect(an);
+  LS={an,buf:new Float32Array(an.frequencyBinCount),ch:new Float64Array(12),frames:0,shown:null,cand:null,since:0,timer:null};
+  listening=true;document.body.classList.add('listening');$('#kListen').setAttribute('aria-pressed','true');
+  $('#lsCenter').hidden=false;$('#lsRow').hidden=false;$('#lsPractice').hidden=true;$('#lsKey').textContent='';$('#lsSub').textContent='Listening…';
+  $('#readR').textContent='LISTEN';renderListenNodes();LS.timer=setInterval(listenTick,100);
+}
+function listenStop(){if(!listening)return;listening=false;clearInterval(LS&&LS.timer);try{LS.an.disconnect();}catch(e){}LS=null;micStop();
+  document.body.classList.remove('listening');$('#kListen').setAttribute('aria-pressed','false');$('#lsCenter').hidden=true;$('#lsRow').hidden=true;
+  setIndicator(null);$('#nodes').innerHTML='';if(S.mode==='key'){renderPiano();renderKeyCenter();}}
+function listenTick(){
+  if(!listening||!LS||document.hidden)return;const fr=chromaFrame(LS.an,LS.buf,ctx.sampleRate);
+  if(fr&&fr.tot>.004){for(let i=0;i<12;i++)LS.ch[i]=LS.ch[i]*.95+fr.ch[i]*.05;LS.frames++;}
+  else for(let i=0;i<12;i++)LS.ch[i]*=.995;                       // quiet: hold, fading slowly
+  const sc=keyScores(LS.ch),best=sc[0],now=performance.now(),id=best.pc+best.ton;
+  if(LS.frames>=15&&best.r>.5){
+    if(!LS.shown||LS.shown.pc+LS.shown.ton!==id){if(LS.cand!==id){LS.cand=id;LS.since=now;}else if(now-LS.since>1200||!LS.shown){LS.shown=best;hap('tick');}}
+    else LS.cand=null;
+  }
+  const k=LS.shown;
+  if(k){$('#lsKey').textContent=`${keyName(k.pc,k.ton)} ${tonWord(k.ton)}`;const conf=Math.max(1,Math.min(5,Math.round((sc[0].r-.45)/.09)));
+    $('#lsSub').innerHTML=[1,2,3,4,5].map(i=>`<i class="${i<=conf?'on':''}"></i>`).join('');$('#lsPractice').hidden=false;setIndicator(k.pc*30);$('#readL').textContent=`${keyName(k.pc,k.ton)} ${k.ton==='min'?'MIN':'MAJ'}`;}
+  renderListenNodes();
+}
+// the 12 notes around the circle (C at the top), brighter the more they sound; the key's notes and its home stand out.
+// Built once, then only updated, so the labels don't restart their glide-in animation on every tick.
+function renderListenNodes(){const nodes=$('#nodes'),max=Math.max(...(LS?LS.ch:[0]),1e-9),k=LS&&LS.shown,sc=k?SCALE[k.ton].map(x=>(x+k.pc)%12):[];
+  if(!nodes.querySelector('.pcl')){nodes.classList.remove('enter');nodes.innerHTML=FLATNAMES.map((nm,pc)=>`<div class="node" style="${place(pc*30,S.skin==='space'?40:37)}"><span class="pcl">${nm}</span></div>`).join('');}
+  nodes.querySelectorAll('.pcl').forEach((el,pc)=>{const v=LS?LS.ch[pc]/max:0;el.className='pcl'+(k&&pc===k.pc?' tonic':sc.includes(pc)?' in':'');el.style.opacity=(.45+.55*v).toFixed(2);});}
+$('#kListen').onclick=()=>listening?listenStop():listenStart();
+$('#lsStop').onclick=listenStop;
+$('#lsPractice').onclick=()=>{const k=LS&&LS.shown;if(!k)return;S.key=String(k.pc);S.ton=k.ton;saveS();listenStop();setMode('degrees');};
+
 /* ================= Main flow ================= */
 function nextQuestion(){
   if(S.mode==='sing')return startSing();
@@ -1569,6 +1636,7 @@ function mainAction(){
 }
 function setMode(m){
   if(pocket)togglePocket();stopAll();songStop();if(m==='quality'||m==='key'||m==='intervals'||m==='sing')stopDrone();
+  if(listening)listenStop();
   if(m!=='sing'){micStop();$('#singLive').textContent='';$('#indicator').classList.remove('live');}
   if(S.mode!==m||focus){focus=null;renderFocus();session=newSession();}
   S.mode=m;saveS();Q=null;document.body.dataset.mode=m;setIndicator(null);updateScore();
@@ -2014,7 +2082,7 @@ $('#weak').addEventListener('click',e=>{if(e.target.id==='btnWeak'){closeProgres
 $('#focusTag').addEventListener('click',e=>{if(e.target.closest('[data-act="endfocus"]'))endFocus();});
 // tap the circle (not a label) to start or move on
 $('#field').addEventListener('click',e=>{if(e.target.closest('.chip,button')||S.mode==='key'||pocket)return;if(!Q||Q.graded)mainAction();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mic){micStop();if(Q&&!Q.graded&&Q.mode==='sing'){Q=null;setPrompt('');showResult('',null);markTarget();updateButtons();}}return;}if(ctx&&ctx.state!=='running'){try{const r=ctx.resume();r&&r.catch&&r.catch(()=>{})}catch(e){}}if(pocket)keepAwake(true);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(listening)listenStop();if(mic){micStop();if(Q&&!Q.graded&&Q.mode==='sing'){Q=null;setPrompt('');showResult('',null);markTarget();updateButtons();}}return;}if(ctx&&ctx.state!=='running'){try{const r=ctx.resume();r&&r.catch&&r.catch(()=>{})}catch(e){}}if(pocket)keepAwake(true);});
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 document.querySelectorAll('.skin button').forEach(b=>b.onclick=()=>setSkin(b.dataset.skin));
 $('#kPlay').onclick=()=>song.playing?songStop():songStart();
@@ -2092,7 +2160,7 @@ const HELP_TOUCH={
   sing:[['▶','Start: hear the key, then sing the orange degree'],['Hold the note','About half a second in tune turns it blue'],['Needle','Shows where you are, live'],['↻  ⌂  →','Hear the note · hear the key · skip'],['Tap a label','Hear that degree']],
   quality:[...TAPS,['Replay','Hear the chord again']],
   context:[...TAPS,['Hear key again','Replay the cadence'],['Undo','Take back your last chord'],['Pocket mode','Hands-free practice, in Settings']],
-  key:[['Play','Start or pause the song'],['Tap or hold a key','Hear that note against the song'],['Double-tap a key','Choose it as home'],['maj / min','Choose major or minor'],['Check','Check your answer'],['Bulb','After two misses: hear the home chord'],['‹ ›','Previous or next song'],['Dots on the ring','Jump to a song']]
+  key:[['Play','Start or pause the song'],['Tap or hold a key','Hear that note against the song'],['Double-tap a key','Choose it as home'],['maj / min','Choose major or minor'],['Check','Check your answer'],['Bulb','After two misses: hear the home chord'],['Mic','Listen to music around you and see its key live'],['‹ ›','Previous or next song'],['Dots on the ring','Jump to a song']]
 };
 const HELP={
   sing:['Hear the key, then sing the degree shown in the middle (it’s orange on the circle). The needle follows your voice; hold the note in tune for about half a second. Any octave works. The microphone is only used while this tab is open, and nothing is recorded.',[['Space','Hear the key again'],['Enter','Next']]],
@@ -2100,7 +2168,7 @@ const HELP={
   degrees:['Hear a cadence (or drone) set the key, then a note, or a short melody if you choose more notes in Settings. Name each scale degree. Between questions, tap any degree to hear it in the key.',[['Space','Start or replay'],['Enter','Next question'],['1–7','Answer with a scale degree'],['Backspace','Undo a note in a melody'],['Resolve to 1','Walks the note home after you answer']]],
   quality:['Hear a chord on a random root and name its quality. After answering, tap any quality to hear the same root with that color.',[['Space','Start or replay'],['Enter','Next question']]],
   context:['Hear the key, then one or more chords. Answer with Roman numerals on the circle, then spell the chord if that’s turned on. Between questions, tap any chord to hear it.',[['Space','Start or replay'],['Enter','Next question'],['Backspace','Undo the last answer'],['Pocket mode','Hands-free practice, in Settings']]],
-  key:['Play the song and test notes against it. When one feels like home, double-tap it, pick major or minor, then check. Each visit puts the song in a new key. The dots around the circle are the songs; tap one to jump to it.',[['Space','Play or pause'],['Q W E R T Y U','C D E F G A B (hold to sustain)'],['2 3 5 6 7','The black keys'],['Press a key twice','Choose it as home'],['9 / 0','Major / minor'],['Enter','Check, or next song'],['Z','Show the key'],['H','Hint (after two misses)'],['← →','Previous or next song']]]
+  key:['Play the song and test notes against it. When one feels like home, double-tap it, pick major or minor, then check. Each visit puts the song in a new key. The dots around the circle are the songs; tap one to jump to it.',[['Space','Play or pause'],['Q W E R T Y U','C D E F G A B (hold to sustain)'],['2 3 5 6 7','The black keys'],['Press a key twice','Choose it as home'],['9 / 0','Major / minor'],['Enter','Check, or next song'],['Z','Show the key'],['H','Hint (after two misses)'],['Mic button','Listen to music around you; the key shows live'],['← →','Previous or next song']]]
 };
 function openHelp(){const p=HELP[S.mode][0],rows=TOUCH?HELP_TOUCH[S.mode]:HELP[S.mode][1];$('#helpBody').innerHTML=`<p>${p}</p><dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;$('#help').hidden=false;$('#help [data-close].icon').focus();}
 $('#btnHelp').onclick=openHelp;
