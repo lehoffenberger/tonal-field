@@ -1,4 +1,4 @@
-# Tonal Field
+# ToneField
 
 An ear-training app: scale degrees, chord qualities, chords in a key, and find the key.
 One self-contained HTML file, all sound synthesized with the Web Audio API.

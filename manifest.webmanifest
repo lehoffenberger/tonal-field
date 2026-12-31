@@ -1,6 +1,6 @@
 {
-  "name": "Tonal Field",
-  "short_name": "Tonal Field",
+  "name": "ToneField",
+  "short_name": "ToneField",
   "description": "Ear training: scale degrees, chord qualities, chords in a key, and find the key.",
   "start_url": "./",
   "scope": "./",

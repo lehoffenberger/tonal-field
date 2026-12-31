@@ -1,4 +1,4 @@
-// Tonal Field service worker: offline app shell + cached Google Fonts.
+// ToneField service worker: offline app shell + cached Google Fonts.
 // Bump VERSION whenever index.html or the icons change so phones pick up the update.
 const VERSION = 'v16';
 const SHELL = `tf-shell-${VERSION}`;

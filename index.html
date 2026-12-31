@@ -3,26 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tonal Field — ear trainer</title>
+<title>ToneField — ear trainer</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#EEF2FB" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#02040B" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tonal Field">
+<meta name="apple-mobile-web-app-title" content="ToneField">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <meta name="description" content="Ear training you can carry around: intervals, scale degrees, singing, chords and finding the key.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Tonal Field">
+<meta property="og:title" content="ToneField">
 <meta property="og:description" content="Ear training you can carry around: intervals, scale degrees, singing, chords and finding the key.">
 <meta property="og:url" content="https://lehoffenberger.github.io/tonal-field/">
 <meta property="og:image" content="https://lehoffenberger.github.io/tonal-field/icons/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Tonal Field: a glowing black hole inside a ring of twelve dots">
+<meta property="og:image:alt" content="ToneField: a glowing black hole inside a ring of twelve dots">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <!-- iPhone launch screens (made by tests/tools/splash.mjs) -->
@@ -548,7 +548,7 @@ details summary::-webkit-details-marker{display:none}
 </style>
 </head>
 <body data-skin="space" data-mode="degrees">
-<div class="intro" id="intro" aria-hidden="true"><img src="icons/icon-192.png" alt=""><span>TONAL FIELD</span></div>
+<div class="intro" id="intro" aria-hidden="true"><img src="icons/icon-192.png" alt=""><span>TONEFIELD</span></div>
 <canvas id="sky" aria-hidden="true"></canvas>
 <div class="nebula" aria-hidden="true"></div>
 <div class="burst" id="burst" aria-hidden="true"></div>
@@ -556,7 +556,7 @@ details summary::-webkit-details-marker{display:none}
 <header class="top">
   <div class="brand">
     <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="10" cy="2" r="2" fill="var(--orange)"/><circle cx="10" cy="10" r="2" fill="var(--blue)"/></svg>
-    <span class="bt">Tonal Field</span>
+    <span class="bt">ToneField</span>
   </div>
   <nav class="tabs" role="tablist" aria-label="Practice mode">
     <button role="tab" data-mode="intervals">Intervals</button>
@@ -579,7 +579,7 @@ details summary::-webkit-details-marker{display:none}
   <section class="stage"><div class="device">
     <div class="wheel" aria-hidden="true"></div>
     <div class="plate" aria-hidden="true"><span>TF-64 POCKET RECEIVER</span><span class="leds"><i class="on"></i><i></i><i></i></span></div>
-    <div class="screen" aria-hidden="true"><canvas id="strip"></canvas><div class="read"><span id="readL">TONAL FIELD</span><span id="readR">FM 88.1</span></div></div>
+    <div class="screen" aria-hidden="true"><canvas id="strip"></canvas><div class="read"><span id="readL">TONEFIELD</span><span id="readR">FM 88.1</span></div></div>
     <div class="field" id="field">
       <canvas class="orbit" id="orbit"></canvas>
       <svg class="rings" viewBox="0 0 100 100" aria-hidden="true" id="rings"></svg>
@@ -1051,7 +1051,7 @@ const fbMark=ok=>`<span class="fb-mark ${ok?'ok':'no'}">${ok?'✓':'✗'}</span>
 const fbPair=(ok,mine,right)=>ok?`<b>${right}</b>`:`<s class="mine">${mine}</s> → <b>${right}</b>`;
 // the "how it feels" line only shows after a miss, when it's useful
 const fbLine=(ok,main,feel)=>`<div class="fb-line">${fbMark(ok)}<span class="fb-text">${main}${feel&&!ok?`<span class="fb-feel">${feel}</span>`:''}</span></div>`;
-const setKeyName=t=>{$('#keyname').textContent=t;$('#readL').textContent=(t||'Tonal Field').toUpperCase();};
+const setKeyName=t=>{$('#keyname').textContent=t;$('#readL').textContent=(t||'ToneField').toUpperCase();};
 function updateScore(){
   const s=session,goal=S.goal&&S.mode!=='key'?S.goal:0,el=$('#score');
   if(!s.n){el.innerHTML=goal?`<span class="long">Goal: </span><b>0/${goal}</b>`:'';el.title='';return;}
@@ -1650,7 +1650,7 @@ function mediaOn(on){try{
     H('previoustrack',()=>{if(pocket&&Q){stopAll();stopVoice();pocketRun++;pocketStep(true);}});}
 }catch(e){}}
 function mediaMeta(){try{const ms=navigator.mediaSession;if(!ms||!window.MediaMetadata)return;
-  ms.metadata=new MediaMetadata({title:$('#keyname').textContent&&$('#keyname').textContent!=='?'?$('#keyname').textContent:MODE_NAME[S.mode],artist:'Pocket mode · '+MODE_NAME[S.mode],album:'Tonal Field',
+  ms.metadata=new MediaMetadata({title:$('#keyname').textContent&&$('#keyname').textContent!=='?'?$('#keyname').textContent:MODE_NAME[S.mode],artist:'Pocket mode · '+MODE_NAME[S.mode],album:'ToneField',
     artwork:[{src:'icons/icon-192.png',sizes:'192x192',type:'image/png'},{src:'icons/icon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}}
 // again=true replays the current question (lock-screen "previous")
 function pocketStep(again){
@@ -1776,13 +1776,13 @@ function renderInstallEntry(){$('#openInstall').hidden=IS_APP();}
 function renderInstall(){
   const pf=installPlatform();let lead='',steps=[],btn='';
   if(IS_APP())lead='You’re already using the app version. Nothing to set up.';
-  else if(installEvt){lead='Your browser can install Tonal Field as an app.';btn='<button class="install-btn" id="doInstall">Install</button>';}
-  else if(pf==='ios-safari')steps=[`Tap ${G('share')} <b>Share</b>. On newer iPhones it’s inside the ${G('dots')} menu.`,`Scroll down and tap ${G('plus')} <b>Add to Home Screen</b>.`,'Tap <b>Add</b>, then open Tonal Field from your home screen.'];
+  else if(installEvt){lead='Your browser can install ToneField as an app.';btn='<button class="install-btn" id="doInstall">Install</button>';}
+  else if(pf==='ios-safari')steps=[`Tap ${G('share')} <b>Share</b>. On newer iPhones it’s inside the ${G('dots')} menu.`,`Scroll down and tap ${G('plus')} <b>Add to Home Screen</b>.`,'Tap <b>Add</b>, then open ToneField from your home screen.'];
   else if(pf==='ios-other')steps=[`Tap ${G('share')} <b>Share</b> (by the address bar or in the ${G('dots')} menu).`,`Tap ${G('plus')} <b>Add to Home Screen</b>, then <b>Add</b>.`,'Don’t see it? Open this page in Safari and add it from there.'];
-  else if(pf==='android')steps=[`Tap ${G('menu')} in the top corner.`,'Tap <b>Install app</b> or <b>Add to Home screen</b>.','Open Tonal Field from your home screen.'];
+  else if(pf==='android')steps=[`Tap ${G('menu')} in the top corner.`,'Tap <b>Install app</b> or <b>Add to Home screen</b>.','Open ToneField from your home screen.'];
   else if(pf==='inapp'){lead='You’re in another app’s built-in browser, which can’t add apps to your home screen.';steps=[`Tap ${G('dots')} or ${G('share')} and choose <b>Open in Safari</b> (or <b>Open in browser</b>).`,'Then open this panel again for the last steps.'];}
   else if(pf==='mac-safari')steps=['In the menu bar, choose <b>File</b> → <b>Add to Dock</b>.'];
-  else steps=['Look for the install icon at the right end of the address bar, or open the browser menu.','Choose <b>Install Tonal Field</b>.'];
+  else steps=['Look for the install icon at the right end of the address bar, or open the browser menu.','Choose <b>Install ToneField</b>.'];
   const carry=!IS_APP()&&IS_IOS&&hasProgress()?`<div class="carry"><p class="sub">Your progress stays here in the browser. Copy it now, then in the app go to Settings → Backup → Paste progress.</p><button class="link" id="instCopy">Copy progress</button> <span class="sub" id="instMsg"></span></div>`:'';
   const why=IS_APP()?'':'<p>As an app it opens full screen without the browser bars, works offline, and Pocket mode gets lock-screen controls.</p>';
   $('#installBody').innerHTML=(lead?`<p>${lead}</p>`:'')+btn+(steps.length?`<ol class="steps">${steps.map(x=>`<li>${x}</li>`).join('')}</ol>`:'')+carry+why;
@@ -1801,7 +1801,7 @@ let nudgedThisLaunch=false;
 function maybeNudge(){if(IS_APP()||pocket||nudgedThisLaunch||S.mode==='key'||store.get('tf2.nudgeOff',false))return;
   const n=Object.values(STATS.days||{}).reduce((a,d)=>a+Object.values(d).reduce((x,e)=>x+e.n,0),0),fb=$('#feedback');
   if(n<5||!fb.firstChild)return;nudgedThisLaunch=true;
-  fb.insertAdjacentHTML('beforeend',`<div class="fb-line nudge-line"><span class="fb-mark">${GL.share}</span><span class="fb-text">Add Tonal Field to your home screen<span class="fb-feel"><button class="link" data-act="nudgego">How</button><button class="link" data-act="nudgex">Not now</button></span></span></div>`);}
+  fb.insertAdjacentHTML('beforeend',`<div class="fb-line nudge-line"><span class="fb-mark">${GL.share}</span><span class="fb-text">Add ToneField to your home screen<span class="fb-feel"><button class="link" data-act="nudgego">How</button><button class="link" data-act="nudgex">Not now</button></span></span></div>`);}
 function hideNudge(forever){document.querySelectorAll('.nudge-line').forEach(x=>x.remove());if(forever)store.set('tf2.nudgeOff',true);}
 
 /* ================= Share with a friend: copy the app's link ================= */
@@ -1936,13 +1936,13 @@ function importData(txt){
     if(o.settings){S=Object.assign({},DEF,o.settings);S.groups=Object.assign({},DEF.groups,S.groups);S.quals=Object.assign({},DEF.quals,S.quals);saveS();}
     setSkin(S.skin);setMode(S.mode);return true;}catch(e){return false;}
 }
-function bkDone(ok,msg){const m=$('#bkMsg');if(m)m.textContent=ok?msg:'That didn’t look like Tonal Field progress.';}
+function bkDone(ok,msg){const m=$('#bkMsg');if(m)m.textContent=ok?msg:'That didn’t look like ToneField progress.';}
 async function backup(kind){
   const data=exportData(),m=$('#bkMsg');
   if(kind==='copy'){try{await navigator.clipboard.writeText(data);m.textContent='Copied. Open the other copy of the app and tap Paste progress.';}catch(e){window.prompt('Copy this text:',data);}}
   if(kind==='paste'){let txt=null;try{txt=await navigator.clipboard.readText();}catch(e){}if(!txt)txt=window.prompt('Paste your progress here:');if(txt)bkDone(importData(txt),'Progress pasted.');}
-  if(kind==='save'){const name='tonal-field-progress.json',file=new File([data],name,{type:'application/json'});
-    try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Tonal Field progress'});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+  if(kind==='save'){const name='tonefield-progress.json',file=new File([data],name,{type:'application/json'});
+    try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'ToneField progress'});return;}}catch(e){if(e&&e.name==='AbortError')return;}
     const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);m.textContent='Saved.';}
   if(kind==='load')$('#bkFile').click();
 }

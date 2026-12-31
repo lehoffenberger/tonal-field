@@ -1,4 +1,4 @@
-// Shared helpers for the Tonal Field checks. The app must be served on http://localhost:8765/
+// Shared helpers for the ToneField checks. The app must be served on http://localhost:8765/
 // (run.mjs does that). Chromium comes from the machine's Playwright install.
 import { chromium } from 'playwright';
 import fs from 'node:fs';
