@@ -18,8 +18,8 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="ToneField">
 <meta property="og:description" content="Ear training you can carry around: intervals, scale degrees, singing, chords and finding the key.">
-<meta property="og:url" content="https://lehoffenberger.github.io/tonal-field/">
-<meta property="og:image" content="https://lehoffenberger.github.io/tonal-field/icons/og-image.jpg">
+<meta property="og:url" content="https://lehoffenberger.github.io/tonefield/">
+<meta property="og:image" content="https://lehoffenberger.github.io/tonefield/icons/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="ToneField: a glowing black hole inside a ring of twelve dots">
@@ -659,7 +659,7 @@ details summary::-webkit-details-marker{display:none}
 <div class="sheet" id="install" hidden>
   <div class="scrim" data-close></div>
   <aside class="panel" role="dialog" aria-modal="true" aria-label="Get the app">
-    <div class="sheet-head"><h2 style="margin:0">Get the app</h2><button class="icon" data-close aria-label="Close">Close</button></div>
+    <div class="sheet-head"><h2 style="margin:0" id="installTitle">Get the app</h2><button class="icon" data-close aria-label="Close">Close</button></div>
     <div id="installBody" class="helpbody"></div>
   </aside>
 </div>
@@ -1855,7 +1855,7 @@ function renderInstall(){
   const why=IS_APP()?'':'<p>As an app it opens full screen without the browser bars, works offline, and Pocket mode gets lock-screen controls.</p>';
   $('#installBody').innerHTML=(lead?`<p>${lead}</p>`:'')+btn+(steps.length?`<ol class="steps">${steps.map(x=>`<li>${x}</li>`).join('')}</ol>`:'')+carry+why;
 }
-function openInstall(){$('#sheet').hidden=true;hideNudge(true);renderInstall();$('#install').hidden=false;const c=$('#install [data-close].icon');c&&c.focus();}
+function openInstall(){$('#sheet').hidden=true;hideNudge(true);$('#installTitle').textContent='Get the app';renderInstall();$('#install').hidden=false;const c=$('#install [data-close].icon');c&&c.focus();}
 function closeInstall(){$('#install').hidden=true;}
 $('#openInstall').onclick=openInstall;
 $('#install').addEventListener('click',async e=>{
@@ -1863,6 +1863,19 @@ $('#install').addEventListener('click',async e=>{
   if(e.target.id==='doInstall'&&installEvt){const ev=installEvt;installEvt=null;try{ev.prompt();await ev.userChoice;}catch(_){}renderInstall();}
   if(e.target.id==='instCopy'){const m=$('#instMsg');try{await navigator.clipboard.writeText(exportData());m.textContent='Copied.';}catch(_){window.prompt('Copy this text:',exportData());}}
 });
+// The site moved from …/tonal-field/ to …/tonefield/. An install made at the old address keeps running
+// from its offline copy; when the old address answers 404, it points the way and offers to carry progress over.
+const NEW_HOME='https://lehoffenberger.github.io/tonefield/';
+async function checkMoved(path=location.pathname){
+  if(!/\/tonal-field\//.test(path))return false;
+  try{const r=await fetch('sw.js?moved='+Date.now(),{cache:'no-store'});if(r.status!==404)return false;}catch(e){return false;}   // offline: say nothing
+  $('#sheet').hidden=true;$('#installTitle').textContent='ToneField has moved';
+  $('#installBody').innerHTML=`<p>The app now lives at <b>lehoffenberger.github.io/tonefield</b>. This copy still works, but it won’t get updates.</p>
+    <ol class="steps"><li>Copy your progress: <button class="link" id="instCopy">Copy progress</button> <span class="sub" id="instMsg"></span></li>
+    <li><a class="link" href="${NEW_HOME}" target="_blank" rel="noopener">Open the new address</a> in Safari.</li>
+    <li>Add it to your home screen, then paste your progress in Settings → Backup. You can delete this old icon.</li></ol>`;
+  $('#install').hidden=false;return true;}
+
 // after a few answers in the browser, one line under the answer suggests the app (once per launch;
 // "Not now" or opening the steps hides it for good; Settings keeps the entry). Never in Find the key.
 let nudgedThisLaunch=false;
@@ -2177,7 +2190,7 @@ $('#sheet').addEventListener('click',e=>{if(e.target.closest('[data-close]'))clo
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(readColors,50));
 new MutationObserver(()=>setTimeout(readColors,50)).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
-applyMood();renderTaps();renderInstallEntry();initSky();setSkin(S.skin);setMode(S.mode);readColors();requestAnimationFrame(drawScope);
+applyMood();renderTaps();renderInstallEntry();setTimeout(checkMoved,1500);initSky();setSkin(S.skin);setMode(S.mode);readColors();requestAnimationFrame(drawScope);
 // launch: in the home-screen app, the logo (same as the launch image) fades into the app
 (function(){const el=$('#intro');const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   if(!app||matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();return;}

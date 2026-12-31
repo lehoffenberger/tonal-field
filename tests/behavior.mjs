@@ -315,5 +315,30 @@ await q.click('#lsPractice'); await q.waitForTimeout(200);
 ok(await q.evaluate(() => S.mode === 'degrees' && S.key === '9' && S.ton === 'min' && !mic), '"Practice in this key" opens Degrees in A minor');
 ok(q.errs.length === 0, 'no errors (listen Am): ' + q.errs.join('|')); await q.close();
 
+// ---------- the move to /tonefield/: old installs point the way; the offline cache never saves a 404
+q = await page(b, { mode: 'degrees' });
+await q.route('**/sw.js?moved=*', r => r.fulfill({ status: 404, body: 'Not found' }));
+ok(await q.evaluate(() => checkMoved('/tonefield/')) === false, 'new address: no moved panel');
+ok(await q.evaluate(() => checkMoved('/tonal-field/')) === true, 'old address answering 404: moved panel');
+ok(await q.evaluate(() => !$('#install').hidden && $('#installTitle').textContent === 'ToneField has moved' && $('#installBody').textContent.includes('Copy progress') && document.querySelector('#installBody a').href === 'https://lehoffenberger.github.io/tonefield/'), 'panel offers Copy progress and the new address');
+await q.evaluate(() => closeInstall()); await q.unroute('**/sw.js?moved=*'); await q.route('**/sw.js?moved=*', r => r.abort());
+ok(await q.evaluate(() => checkMoved('/tonal-field/')) === false && await q.evaluate(() => $('#install').hidden), 'offline: no false alarm');
+await q.evaluate(() => openInstall()); ok(await q.evaluate(() => $('#installTitle').textContent === 'Get the app'), 'Get the app keeps its own title');
+ok(q.errs.length === 0, 'no errors (moved): ' + q.errs.join('|')); await q.close();
+// service worker: once installed, a real 404 for the page (the site moved) serves the cached app, not the error
+{ const { spawn } = await import('node:child_process'); const fs = await import('node:fs'); const os = await import('node:os'); const path = await import('node:path');
+  const root = path.resolve(new URL('../', import.meta.url).pathname), top = fs.mkdtempSync(path.join(os.tmpdir(), 'tf-moved-')), dir = path.join(top, 'tonal-field'); fs.mkdirSync(dir);
+  for (const f of ['index.html', 'sw.js', 'manifest.webmanifest']) fs.copyFileSync(path.join(root, f), path.join(dir, f));
+  for (const d of ['icons', 'piano', 'voice']) fs.cpSync(path.join(root, d), path.join(dir, d), { recursive: true });
+  const srv = spawn('python3', ['-m', 'http.server', '8766'], { cwd: top, stdio: 'ignore' }); await new Promise(r => setTimeout(r, 800));
+  const c = await b.newContext(); const w = await c.newPage(); await w.goto('http://localhost:8766/tonal-field/');
+  await w.evaluate(() => navigator.serviceWorker.ready); await w.reload(); await w.waitForTimeout(1000);
+  const controlled = await w.evaluate(() => !!navigator.serviceWorker.controller);
+  fs.rmSync(dir, { recursive: true, force: true });
+  const direct = await (await fetch('http://localhost:8766/tonal-field/')).status;
+  await w.reload(); await w.waitForTimeout(600); const t = await w.title();
+  ok(controlled && direct === 404 && t.includes('ToneField'), `after the page 404s (${direct}), the installed app still opens (title: ${t})`);
+  await c.close(); srv.kill(); fs.rmSync(top, { recursive: true, force: true }); }
+
 await b.close();
 process.exitCode = ok.done() ? 1 : 0;

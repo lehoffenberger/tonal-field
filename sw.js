@@ -1,6 +1,6 @@
 // ToneField service worker: offline app shell + cached Google Fonts.
 // Bump VERSION whenever index.html or the icons change so phones pick up the update.
-const VERSION = 'v17';
+const VERSION = 'v18';
 const SHELL = `tf-shell-${VERSION}`;
 const FONTS = 'tf-fonts';
 // voice clips and piano samples: kept across versions (they rarely change)
@@ -73,6 +73,8 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req).then(res => {
+        // only a good page replaces the cached copy; a 404 (say, after the site moved) falls back to it
+        if (!res.ok) return caches.match('index.html', { ignoreSearch: true }).then(hit => hit || res);
         const copy = res.clone();
         caches.open(SHELL).then(c => c.put('index.html', copy));
         return res;

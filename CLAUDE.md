@@ -1,9 +1,13 @@
 # ToneField — project context
 
 ## What it is
-ToneField (renamed from Tonal Field) is an ear-training web app. The repo and URL keep the
-old name (lehoffenberger.github.io/tonal-field/), as do storage keys (`tf2.*`) and the
-backup's internal id (`app:'tonal-field'`), so installs, links and old backups keep working. It's a single self-contained file
+ToneField (renamed from Tonal Field) is an ear-training web app, at
+lehoffenberger.github.io/tonefield/ (the repo was renamed from tonal-field; this session can't
+rename repos, the owner does it in GitHub settings). Storage keys (`tf2.*`) and the backup's
+internal id (`app:'tonal-field'`) keep the old name so old backups still load. Installs made at
+the old /tonal-field/ address keep running offline (the service worker never caches a 404 and
+falls back to its last good copy) and `checkMoved()` shows them a "ToneField has moved" panel
+with Copy progress and the new address. It's a single self-contained file
 (`index.html`, originally `tonal-field.html`) with inline CSS and JS, no build step
 and no dependencies. The only external resources are Google Fonts (Unbounded, Sora,
 VT323, Space Mono). All sound is synthesized live with the Web Audio API; there are
